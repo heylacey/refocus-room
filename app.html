@@ -1991,6 +1991,30 @@
           } catch (e) {}
       }
 
+      /* Watch a full page (not an mp4) full-screen, e.g. the Classic channel's show */
+      function openPlaceablePageModal(rawUrl, label) {
+        if (!placeableVideoModal || !placeableVideo || !placeableVideoIframe) return;
+        const url = (rawUrl || "").trim();
+        if (!url) return;
+        stopTvScreenPlaylist();
+        placeableVideo.pause();
+        placeableVideo.removeAttribute("src");
+        placeableVideo.load();
+        placeableVideoModal.classList.add(
+          "placeable-video-modal--open",
+          "placeable-video-modal--iframe"
+        );
+        placeableVideoModal.removeAttribute("hidden");
+        placeableVideoModal.setAttribute("aria-hidden", "false");
+        placeableVideoModal.setAttribute("aria-label", label || "Show");
+        document.body.style.overflow = "hidden";
+        placeableVideoIframe.src = url + (url.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now();
+        if (placeableVideoClose)
+          try {
+            placeableVideoClose.focus();
+          } catch (e) {}
+      }
+
       function closePlaceableVideoModal() {
         if (!placeableVideoModal) return;
         placeableVideoModal.classList.remove(
@@ -2807,6 +2831,9 @@
             "linear-gradient(145deg, #3a3020 0%, #6b5a38 50%, #282010 100%)",
           label: "Classic",
           num: "21",
+          bumper: "Classic",
+          /* Tap the TV screen on this channel to watch the show full-screen */
+          page: "classic/dogs-of-the-neighborhood/index.html",
         },
       ];
 
@@ -2829,12 +2856,14 @@
                 return u && String(u).trim();
               })
             : [];
-        const has = list.length > 0;
+        const has = list.length > 0 || !!ch.page;
         tvScreenHit.disabled = !has;
         if (has)
           tvScreenHit.setAttribute(
             "aria-label",
-            "Play " + (ch.label || "channel") + " videos on the TV"
+            ch.page
+              ? "Watch the " + (ch.label || "channel") + " channel show"
+              : "Play " + (ch.label || "channel") + " videos on the TV"
           );
         else tvScreenHit.setAttribute("aria-label", "");
       }
@@ -3011,7 +3040,12 @@
           if (tvScreenHit.disabled || tvChannelIndex < 0) return;
           hideHint();
           const ch = TV_CHANNELS[tvChannelIndex];
-          if (!ch || !ch.playlist || !ch.playlist.length) return;
+          if (!ch) return;
+          if (ch.page) {
+            openPlaceablePageModal(ch.page, ch.label || "Channel");
+            return;
+          }
+          if (!ch.playlist || !ch.playlist.length) return;
           startTvScreenPlaylist(ch.playlist);
         });
       }

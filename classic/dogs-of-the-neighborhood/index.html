@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dogs of the Neighborhood · Episodes One, Two and Three</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #000; overflow: hidden; }
+  body { font-family: Georgia, "Times New Roman", serif; color: #eee; cursor: default; }
+
+  #stage { position: fixed; inset: 0; overflow: hidden; animation: flicker 0.18s steps(2) infinite; }
+  @keyframes flicker { 0% { filter: brightness(1) contrast(1.05); } 50% { filter: brightness(0.96) contrast(1.05); } }
+
+  .shot { position: absolute; inset: 0; opacity: 0; transition: opacity 2.2s ease; }
+  .shot.on { opacity: 1; }
+  .shot img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; filter: grayscale(1) sepia(0.08);
+    transform-origin: var(--ox) var(--oy);
+    transform: scale(var(--s0)) translate(var(--x0), var(--y0));
+  }
+  .shot.on img { animation: burns var(--dur) linear forwards; }
+  .shot.off img { transform: scale(var(--s1)) translate(var(--x1), var(--y1)); }
+  /* the family photo: shown whole, in its own color, no film effects on it */
+  .shot.running img { object-fit: cover; object-position: center; }
+  @media (orientation: portrait) { .shot.running img { object-fit: contain; } }
+  .shot.episodeThree img { filter: grayscale(1); }
+  .shot.fit img { object-fit: contain; filter: none; top: 4vh; height: 74vh; }
+  #grain, #vignette { transition: opacity 2s ease; }
+  body.clear #grain, body.clear #vignette { opacity: 0; }
+  body.clear #stage { animation: none; }
+  @keyframes burns {
+    from { transform: scale(var(--s0)) translate(var(--x0), var(--y0)); }
+    to   { transform: scale(var(--s1)) translate(var(--x1), var(--y1)); }
+  }
+
+  #vignette { position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.55) 80%, rgba(0,0,0,.9) 100%); }
+  #grain { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .13; mix-blend-mode: screen; }
+  .scratch { position: fixed; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.35); pointer-events: none; opacity: 0; }
+
+  #caption {
+    position: fixed; left: 50%; bottom: 9vh; transform: translateX(-50%);
+    width: min(880px, 88vw); text-align: center;
+    font-size: clamp(18px, 2.4vw, 30px); line-height: 1.45; font-style: italic;
+    color: #f2efe8; text-shadow: 0 2px 10px rgba(0,0,0,.95), 0 0 3px #000;
+    opacity: 0; transition: opacity 1.1s ease;
+  }
+  #caption.on { opacity: 1; }
+
+  .card { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; background: #050505; opacity: 0; pointer-events: none; transition: opacity 2s ease; padding: 6vw; }
+  .card.on { opacity: 1; pointer-events: auto; }
+  .eyebrow { letter-spacing: .5em; font-size: clamp(11px, 1.1vw, 14px); color: #9a968e; text-transform: uppercase; margin-bottom: 2.2em; }
+  .title { font-size: clamp(34px, 6vw, 82px); font-weight: normal; letter-spacing: .08em; line-height: 1.1; }
+  .rule { width: 80px; height: 1px; background: #777; margin: 1.6em auto; }
+  .sub { font-style: italic; font-size: clamp(16px, 2vw, 24px); color: #cfcbc2; }
+  .years { letter-spacing: .3em; font-size: clamp(13px, 1.4vw, 17px); color: #9a968e; margin-top: 1em; }
+  .quote { font-style: italic; font-size: clamp(17px, 2.1vw, 26px); color: #e6e2d9; margin-top: 2em; max-width: 720px; line-height: 1.5; }
+
+  button.play {
+    margin-top: 3em; background: none; border: 1px solid #888; color: #ddd; font-family: inherit;
+    letter-spacing: .35em; font-size: 13px; padding: 1em 2.4em; cursor: pointer; text-transform: uppercase;
+    transition: background .3s, color .3s;
+  }
+  button.play:hover { background: #ddd; color: #000; }
+  .hint { margin-top: 1.4em; font-size: 12px; color: #666; letter-spacing: .15em; }
+
+#navigation { position:fixed; inset:0; z-index:20; pointer-events:none; }
+#navigation button { pointer-events:auto; position:absolute; top:50%; transform:translateY(-50%); width:48px; height:64px; background:rgba(0,0,0,.36); border:1px solid rgba(255,255,255,.4); border-radius:3px; color:#eee; font:36px Georgia,serif; cursor:pointer; }
+#navigation button:hover,#navigation button:focus-visible { background:rgba(0,0,0,.85); }
+#navigation button:disabled { opacity:.18; cursor:default; }
+#previous { left:16px; } #next { right:16px; }
+#position { position:absolute; right:20px; bottom:18px; color:#ddd; font-size:12px; letter-spacing:.15em; text-shadow:0 1px 4px #000; }
+#caption { white-space:pre-line; }
+@media(max-width:600px){ #navigation button{width:36px;height:50px;} #previous{left:6px;} #next{right:6px;} #caption{width:78vw;} }
+
+  /* Common title-card anchors: names never shift when other text changes. */
+  #title, #memorial { display:block; padding:0; }
+  #title > *, #memorial > * { position:absolute; left:50%; transform:translate(-50%,-50%); margin:0 !important; width:max-content; max-width:84vw; }
+  #title .eyebrow { top:25%; }
+  #title .sub, #memorial .sub { top:34%; }
+  #title .title, #memorial .title { top:45%; white-space:nowrap; font-size:clamp(24px, 6vw, 82px); }
+  #title .years, #memorial .years { top:56%; width:84vw; }
+  #memorial .rule { top:62%; width:80px; }
+  #memorial .quote { top:73%; width:min(720px,84vw); }
+  #memorial .years:last-child { top:85%; }
+
+
+/* Full-bleed documentary photographs on every episode; preserve the archival family portrait exception. */
+.shot:not(.fit) img, .shot.running:not(.fit) img, .shot.episodeThree:not(.fit) img {
+  inset: 0; width: 100%; height: 100%; object-fit: cover !important; object-position: center;
+}
+@media (orientation: portrait) {
+  .shot:not(.fit) img, .shot.running:not(.fit) img, .shot.episodeThree:not(.fit) img { object-fit: contain !important; }
+}
+
+</style>
+</head>
+<body>
+
+<div id="stage"></div>
+<canvas id="grain"></canvas>
+<div id="vignette"></div>
+<div id="caption"></div>
+
+<div class="card on" id="intro">
+  <h1 class="title">Dogs of the<br>Neighborhood</h1>
+  <button class="play" id="play">Fetch</button>
+</div>
+
+<div class="card" id="title">
+</div>
+
+<div class="card" id="memorial">
+</div>
+<div class="card" id="end"><h1 class="title">Dogs of the<br>Neighborhood</h1><div class="rule"></div><button class="play" id="replay">Watch Again</button></div>
+
+<div id="navigation" hidden><button id="previous" aria-label="Previous slide">&#8249;</button><button id="next" aria-label="Next slide">&#8250;</button><span id="position" aria-live="polite"></span></div>
+<script>
+// ---------- THE EPISODE ----------
+// Each shot: photo, slow pan (start/end zoom + offset), and the narration lines over it.
+const EPISODES = [{title:"\n  <div class=\"eyebrow\">Episode One</div>\n  <div class=\"sub\" style=\"margin-bottom:.6em\">The Naylor's</div>\n  <h1 class=\"title\">Rufus Clyde</h1>\n  <div class=\"years\">MOUNT PLEASANT, ARKANSAS</div>", memorial:"\n  <div class=\"sub\" style=\"margin-bottom:.6em\">The Naylor's</div>\n  <h1 class=\"title\">Rufus Clyde</h1>\n  <div class=\"years\">MOUNT PLEASANT, ARKANSAS</div>\n  <div class=\"rule\"></div>\n  <div class=\"quote\">\u201cHe was a good boy.<br>He knew whose he was.\u201d</div>\n  <div class=\"years\" style=\"margin-top:.8em\">\u2014 The Naylor Family</div>\n  ", shots:[
+  { img: "img/new-doghouse.webp", ox: "52%", oy: "68%", s0: 1.0,  s1: 1.25, x0: "0%",  y0: "0%", x1: "0%",  y1: "-2%",
+    lines: ["In 1989, a basset hound was born in Mount Pleasant, Arkansas.",
+            "His name was The Naylor's Rufus Clyde."] },
+  { img: "img/new-puppy.webp",    ox: "33%", oy: "45%", s0: 1.04, s1: 1.25, x0: "-3%", y0: "0%", x1: "3%",  y1: "1%",
+    lines: ["That same year, the Naylor family faced a crisis…"] },
+  { img: "img/new-arrival.webp",  ox: "50%", oy: "60%", s0: 1.18, s1: 1.18, x0: "6%",  y0: "0%", x1: "-6%", y1: "0%",
+    lines: ["A little sister was born into the family and not everyone approved."] },
+  { img: "img/new-boy-tug.webp",  ox: "45%", oy: "50%", s0: 1.18, s1: 1.18, x0: "5%",  y0: "0%", x1: "-5%", y1: "0%",
+    lines: ["Rufus became a quick friend for the boy."] },
+  { img: "img/new-girl.webp",     ox: "55%", oy: "55%", s0: 1.02, s1: 1.25, x0: "0%",  y0: "0%", x1: "-1%", y1: "0%",
+    lines: ["He was her brother's dog.",
+            "But everyone knew better."] },
+  { img: "img/new-leash.webp",    ox: "50%", oy: "45%", s0: 1.05, s1: 1.22, x0: "0%",  y0: "0%", x1: "0%",  y1: "1%",
+    lines: ["Then one day, her brother made it official.",
+            "It was the best day of her life."] },
+  { img: "img/5-sleepy.webp",      ox: "55%", oy: "60%", s0: 1.02, s1: 1.2,  x0: "0%",  y0: "0%", x1: "-1%", y1: "-1%",
+    lines: ["Rufus never said a word about it.",
+            "He didn't have to."] },
+]}, {title:"\n  <div class=\"eyebrow\">Episode Two</div>\n\n  <h1 class=\"title\">Bobbi</h1>\n  <div class=\"years\">CUERO, TEXAS</div>", memorial:"\n\n  <h1 class=\"title\">Bobbi</h1>\n  <div class=\"years\">CUERO, TEXAS</div>\n  <div class=\"rule\"></div>\n  <div class=\"quote\">\u201cThere would be work again tomorrow.\u201d</div>\n  <div class=\"years\" style=\"margin-top:.8em\"></div>\n  ", shots:[
+  {
+    "img": "img/01-home.webp",
+    "ox": "55%",
+    "oy": "65%",
+    "s0": 1,
+    "s1": 1.14,
+    "x0": "0%",
+    "y0": "0%",
+    "x1": "0%",
+    "y1": "0%",
+    "lines": [
+      "On a quiet stretch of road in Cuero, Texas, lived a border collie named Bobbi."
+    ]
+  },
+  {
+    "img": "img/02-puppy.webp",
+    "ox": "50%",
+    "oy": "48%",
+    "s0": 1,
+    "s1": 1.13,
+    "x0": "0%",
+    "y0": "0%",
+    "x1": "0%",
+    "y1": "0%",
+    "lines": [
+      "She had very little tail.",
+      "But what she lacked there, she made up for in ambition."
+    ]
+  },
+  {
+    "img": "img/03-patrol.webp",
+    "ox": "55%",
+    "oy": "43%",
+    "s0": 1,
+    "s1": 1.12,
+    "x0": "0%",
+    "y0": "0%",
+    "x1": "0%",
+    "y1": "0%",
+    "lines": [
+      "Every morning, Bobbi inspected the property."
+    ]
+  },
+  {
+    "img": "img/04-cattle.webp",
+    "ox": "55%",
+    "oy": "55%",
+    "s0": 1,
+    "s1": 1.1,
+    "x0": "0%",
+    "y0": "0%",
+    "x1": "0%",
+    "y1": "0%",
+    "lines": [
+      "The cattle were of particular concern."
+    ]
+  },
+  {
+    "img": "img/05-herding.webp",
+    "ox": "50%",
+    "oy": "50%",
+    "s0": 1,
+    "s1": 1,
+    "x0": "0%",
+    "y0": "0%",
+    "x1": "0%",
+    "y1": "0%",
+    "running": true,
+    "lines": [
+      "They had no respect for authority.",
+      "Bobbi found this troubling."
+    ]
+  },
+  {
+    "img": "img/06-companion.webp",
+    "ox": "52%",
+    "oy": "40%",
+    "s0": 1,
+    "s1": 1.1,
+    "x0": "0%",
+    "y0": "0%",
+    "x1": "0%",
+    "y1": "0%",
+    "lines": [
+      "She was the faithful companion of a young girl."
+    ]
+  },
+  {
+    "img": "img/07-running.webp",
+    "running": true,
+    "ox": "52%",
+    "oy": "45%",
+    "s0": 1,
+    "s1": 1,
+    "x0": "0%",
+    "y0": "0%",
+    "x1": "0%",
+    "y1": "0%",
+    "lines": [
+      "A walk was a patrol. A game of fetch was an assignment."
+    ]
+  },
+  {
+    "img": "img/08-porch.webp",
+    "ox": "58%",
+    "oy": "58%",
+    "s0": 1,
+    "s1": 1.14,
+    "x0": "0%",
+    "y0": "0%",
+    "x1": "0%",
+    "y1": "0%",
+    "lines": [
+      "Nobody had officially given Bobbi the job.",
+      "Nobody had the heart to tell her."
+    ]
+  },
+  {
+    "img": "img/09-rest.webp",
+    "running": true,
+    "ox": "42%",
+    "oy": "53%",
+    "s0": 1,
+    "s1": 1,
+    "x0": "0%",
+    "y0": "0%",
+    "x1": "0%",
+    "y1": "0%",
+    "lines": [
+      "The property was secure. The cattle remained disorganized."
+    ]
+  }
+]}];
+EPISODES.push({"title": "<div class=\"eyebrow\">Episode Three</div><div class=\"sub\">An Unpredictable Love Story</div><h1 class=\"title\">Bandit &amp; Gucci</h1><div class=\"years\">CUERO, TEXAS</div>", "memorial": "<div class=\"sub\">An Unpredictable Love Story</div><h1 class=\"title\">Bandit &amp; Gucci</h1><div class=\"years\">CUERO, TEXAS</div><div class=\"rule\"></div><div class=\"quote\">“She was his entire world.<br>He was her security detail.”</div><div class=\"years\"></div>", "shots": [{"img": "img/03-bandit-gucci-01.webp", "ox": "50%", "oy": "50%", "s0": 1, "s1": 1.025, "x0": "0%", "y0": "0%", "x1": "0%", "y1": "0%", "running": true, "lines": ["Gucci came first.", "A terrier of considerable confidence."], "episodeThree": true}, {"img": "img/03-bandit-gucci-02.webp", "ox": "50%", "oy": "50%", "s0": 1, "s1": 1.025, "x0": "0%", "y0": "0%", "x1": "0%", "y1": "0%", "running": true, "lines": ["Then came Bandit, presented as a surprise.", "The family had not requested a surprise."], "episodeThree": true}, {"img": "img/03-bandit-gucci-03.webp", "ox": "50%", "oy": "50%", "s0": 1, "s1": 1.025, "x0": "0%", "y0": "0%", "x1": "0%", "y1": "0%", "running": true, "lines": ["Of all the creatures Bandit encountered, it was Gucci who captured his attention."], "episodeThree": true}, {"img": "img/03-bandit-gucci-04.webp", "ox": "50%", "oy": "50%", "s0": 1, "s1": 1.025, "x0": "0%", "y0": "0%", "x1": "0%", "y1": "0%", "running": true, "lines": ["She was small. He was not.", "He took this disparity very seriously."], "episodeThree": true}, {"img": "img/03-bandit-gucci-05.webp", "ox": "50%", "oy": "50%", "s0": 1, "s1": 1.025, "x0": "0%", "y0": "0%", "x1": "0%", "y1": "0%", "running": true, "lines": ["Bandit assumed responsibility for her safety."], "episodeThree": true}, {"img": "img/03-bandit-gucci-06.webp", "ox": "50%", "oy": "50%", "s0": 1, "s1": 1.025, "x0": "0%", "y0": "0%", "x1": "0%", "y1": "0%", "running": true, "lines": ["Their relationship was not without its peculiarities."], "episodeThree": true}, {"img": "img/03-bandit-gucci-07.webp", "ox": "50%", "oy": "50%", "s0": 1, "s1": 1.025, "x0": "0%", "y0": "0%", "x1": "0%", "y1": "0%", "running": true, "lines": ["Whenever the girl sang, “Gucci, Gucci, goo,” Gucci would begin to howl."], "episodeThree": true}, {"img": "img/03-bandit-gucci-08.webp", "ox": "50%", "oy": "50%", "s0": 1, "s1": 1.025, "x0": "0%", "y0": "0%", "x1": "0%", "y1": "0%", "running": true, "lines": ["Bandit, compelled by either love or musical obligation, would join her.", "Neither had received formal vocal training."], "episodeThree": true}, {"img": "img/03-bandit-gucci-09.webp", "ox": "50%", "oy": "50%", "s0": 1, "s1": 1.025, "x0": "0%", "y0": "0%", "x1": "0%", "y1": "0%", "running": true, "lines": ["In a world of coyotes and other uncertainties, Gucci had something rather extraordinary."], "episodeThree": true}, {"img": "img/03-bandit-gucci-10.webp", "ox": "50%", "oy": "50%", "s0": 1.025, "s1": 1, "x0": "0%", "y0": "0%", "x1": "0%", "y1": "0%", "running": true, "lines": ["She had Bandit.", "And Bandit had everything he needed."], "episodeThree": true}]});
+const SHOTS = EPISODES.flatMap(e => e.shots);
+const LINE_SECS = 4.6;   // how long each narration line stays up
+const PAUSE = 0.9;       // breath between lines
+
+// ---------- build the shots ----------
+const stage = document.getElementById("stage");
+SHOTS.forEach(s => {
+  const d = document.createElement("div");
+  d.className = "shot" + (s.episodeThree ? " episodeThree" : "") + (s.fit ? " fit" : "") + (s.img.includes("07-running.webp") || s.running ? " running" : "");
+  const lineSeconds = line => Math.max(LINE_SECS, line.split(/\s+/).length / 2.65 + 0.7);
+  const dur = s.lines.reduce((total, line) => total + lineSeconds(line) + PAUSE + 0.3, 0) + 2.6;
+  s.dur = dur;
+  d.innerHTML = `<img src="${s.img}" alt="">`;
+  const st = d.style;
+  st.setProperty("--ox", s.ox); st.setProperty("--oy", s.oy);
+  st.setProperty("--s0", s.s0); st.setProperty("--s1", s.s1);
+  st.setProperty("--x0", s.x0); st.setProperty("--y0", s.y0);
+  st.setProperty("--x1", s.x1); st.setProperty("--y1", s.y1);
+  st.setProperty("--dur", dur + "s");
+  stage.appendChild(d);
+  s.el = d;
+});
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const cap = document.getElementById("caption");
+const show = id => document.getElementById(id).classList.add("on");
+const hide = id => document.getElementById(id).classList.remove("on");
+
+// Manual slideshow: each photo and its complete caption remain until navigation.
+const slides = EPISODES.flatMap(ep => [
+  {type:"title", html:ep.title},
+  ...ep.shots.map(shot=>({type:"photo",shot})),
+  {type:"memorial",html:ep.memorial}
+]);
+slides.push({type:"end"});
+let current=-1, activeShot=null, captionTimer=null, musicPlaying=false;
+const nav=document.getElementById("navigation");
+const prev=document.getElementById("previous"), next=document.getElementById("next");
+function renderSlide(index){
+  if(index<0 || index>=slides.length) return;
+  clearTimeout(captionTimer); cap.classList.remove("on");
+  if(activeShot){activeShot.el.classList.add("off");activeShot.el.classList.remove("on");activeShot=null;}
+  ["intro","title","memorial","end"].forEach(hide);
+  current=index; const slide=slides[index];
+  document.body.classList.toggle("clear",!!slide.shot?.fit);
+  if(slide.type==="photo"){
+    const s=slide.shot; activeShot=s;
+    s.el.classList.remove("on","off"); void s.el.offsetWidth;
+    s.el.classList.add("on");
+    cap.textContent=s.lines.join("\n");
+    captionTimer=setTimeout(()=>cap.classList.add("on"),350);
+  }else{
+    if(slide.html) document.getElementById(slide.type).innerHTML=slide.html;
+    show(slide.type);
+  }
+  prev.disabled=index===0; next.disabled=index===slides.length-1;
+  document.getElementById("position").textContent=`${index+1} / ${slides.length}`;
+  if(slide.type==="end" && musicPlaying){stopPiano();musicPlaying=false;}
+  else if(slide.type!=="end" && !musicPlaying){try{startPiano();musicPlaying=true;}catch(e){console.warn(e);}}
+}
+function runEpisode(){nav.hidden=false;renderSlide(0);}
+prev.onclick=()=>renderSlide(current-1);
+next.onclick=()=>renderSlide(current+1);
+document.getElementById("play").onclick=runEpisode;
+document.getElementById("replay").onclick=runEpisode;
+document.addEventListener("keydown",e=>{
+  if(e.key==="ArrowRight" || e.key==="ArrowLeft"){
+    e.preventDefault();
+    if(current<0){if(e.key==="ArrowRight")runEpisode();return;}
+    renderSlide(current+(e.key==="ArrowRight"?1:-1));
+  }
+});
+
+// ---------- film grain ----------
+const g = document.getElementById("grain"), gx = g.getContext("2d");
+g.width = 320; g.height = 180;
+const gImg = gx.createImageData(g.width, g.height);
+function grain() {
+  const d = gImg.data;
+  for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 255; d[i] = d[i+1] = d[i+2] = v; d[i+3] = 255; }
+  gx.putImageData(gImg, 0, 0);
+}
+setInterval(grain, 70);
+
+// ---------- occasional film scratches ----------
+setInterval(() => {
+  if (Math.random() > .35 || document.body.classList.contains("clear")) return;
+  const s = document.createElement("div");
+  s.className = "scratch";
+  s.style.left = (Math.random() * 100) + "vw";
+  document.body.appendChild(s);
+  s.animate([{ opacity: 0 }, { opacity: .7 }, { opacity: 0 }], { duration: 160 + Math.random() * 220 });
+  setTimeout(() => s.remove(), 500);
+}, 900);
+
+// ---------- soft piano, made in the browser ----------
+let ac, master, pianoTimer;
+function startPiano() {
+  ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+  ac.resume();
+  master = ac.createGain(); master.gain.value = 0;
+  master.gain.linearRampToValueAtTime(0.55, ac.currentTime + 3);
+
+  // simple room reverb
+  const len = ac.sampleRate * 3.2, ir = ac.createBuffer(2, len, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const ch = ir.getChannelData(c);
+    for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+  const verb = ac.createConvolver(); verb.buffer = ir;
+  const wet = ac.createGain(); wet.gain.value = .55;
+  const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2600;
+  master.connect(lp); lp.connect(ac.destination); lp.connect(verb); verb.connect(wet); wet.connect(ac.destination);
+
+  // Am – F – C – G, slow and wistful
+  const chords = [[57, 60, 64, 69], [53, 57, 60, 65], [48, 55, 60, 64], [55, 59, 62, 67]];
+  const melody = [[76, 74], [72, 0], [72, 71], [74, 0]];
+  const beat = 0.95;
+  let bar = 0;
+  const playBar = () => {
+    const t0 = ac.currentTime + 0.05, ch = chords[bar % 4];
+    note(ch[0] - 12, t0, 4 * beat, .32);
+    [1, 2, 3, 2].forEach((k, i) => note(ch[k], t0 + i * beat, 2.2, .2));
+    const m = melody[bar % 4];
+    if (bar % 8 >= 4) m.forEach((n, i) => n && note(n, t0 + (i * 2 + 0.5) * beat, 2.8, .17));
+    bar++;
+  };
+  playBar(); pianoTimer = setInterval(playBar, 4 * beat * 1000);
+}
+function note(midi, t, len, vol) {
+  const f = 440 * Math.pow(2, (midi - 69) / 12);
+  const g = ac.createGain(); g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(vol * .35, t + 0.4);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  [[1, "triangle", 1], [2, "sine", .3], [3, "sine", .08]].forEach(([mul, type, amp]) => {
+    const o = ac.createOscillator(), og = ac.createGain();
+    o.type = type; o.frequency.value = f * mul; og.gain.value = amp;
+    o.connect(og); og.connect(g); o.start(t); o.stop(t + len + .1);
+  });
+  g.connect(master);
+}
+function stopPiano() {
+  if (!ac) return;
+  clearInterval(pianoTimer);
+  master.gain.cancelScheduledValues(ac.currentTime);
+  master.gain.setValueAtTime(master.gain.value, ac.currentTime);
+  master.gain.linearRampToValueAtTime(0, ac.currentTime + 4);
+}
+</script>
+</body>
+</html>
