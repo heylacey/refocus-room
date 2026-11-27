@@ -2893,6 +2893,23 @@
         tvPlaylistIndex = 0;
       }
 
+      /* warm up the next clip in the background so it starts instantly at the swipe */
+      var tvPreloader = null;
+      function preloadNextTvClip() {
+        const nextUrl = tvPlaylistQueue[tvPlaylistIndex + 1];
+        if (!nextUrl) return;
+        if (!tvPreloader) {
+          tvPreloader = document.createElement("video");
+          tvPreloader.muted = true;
+          tvPreloader.preload = "auto";
+          tvPreloader.setAttribute("playsinline", "");
+        }
+        if (tvPreloader.getAttribute("src") !== nextUrl) {
+          tvPreloader.src = nextUrl;
+          tvPreloader.load();
+        }
+      }
+
       function playTvPlaylistStep(holdOnFirstFrame) {
         if (!tvScreenVideo) return;
         if (tvPlaylistIndex >= tvPlaylistQueue.length) {
@@ -2900,6 +2917,7 @@
           return;
         }
         tvScreenVideo.src = tvPlaylistQueue[tvPlaylistIndex];
+        preloadNextTvClip();
         if (holdOnFirstFrame) { tvScreenVideo.pause(); return; }   // wait under the swipe, start from 0:00 once it clears
         tvScreenVideo.play().catch(function () {});
       }
@@ -2948,14 +2966,9 @@
         void tvBumper.offsetWidth;
         tvBumper.classList.add("tv-bumper--run");
         playNewsStinger();
-        tvBumperTimer = setTimeout(function () { next(true); }, 440);   // swap clips the moment the bars cover the screen
-        tvBumperEndTimer = setTimeout(function () {                  // bars gone: play the next clip from the very start
-          tvBumper.classList.remove("tv-bumper--run");
-          if (tvScreenVideo && tvWrap.classList.contains("tv-wrap--playlist")) {
-            try { tvScreenVideo.currentTime = 0; } catch (e) {}
-            tvScreenVideo.play().catch(function () {});
-          }
-        }, 720);
+        tvBumperTimer = setTimeout(function () { next(false); }, 420);  // start the next clip the moment the bars cover the screen,
+                                                                       // so it's already rolling as the swipe reveals it (live TV feel)
+        tvBumperEndTimer = setTimeout(function () { tvBumper.classList.remove("tv-bumper--run"); }, 900);
       }
 
       if (tvScreenVideo) {
