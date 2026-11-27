@@ -106,7 +106,7 @@
 <script>
 // ---------- THE EPISODE ----------
 // Each shot: photo, slow pan (start/end zoom + offset), and the narration lines over it.
-const EPISODES = [{title:"\n  <div class=\"eyebrow\">Episode One</div>\n  <div class=\"sub\" style=\"margin-bottom:.6em\">The Naylor's</div>\n  <h1 class=\"title\">Rufus Clyde</h1>\n  <div class=\"years\">MOUNT PLEASANT, ARKANSAS</div>", memorial:"\n  <div class=\"sub\" style=\"margin-bottom:.6em\">The Naylor's</div>\n  <h1 class=\"title\">Rufus Clyde</h1>\n  <div class=\"years\">MOUNT PLEASANT, ARKANSAS</div>\n  <div class=\"rule\"></div>\n  <div class=\"quote\">\u201cHe was a good boy.<br>He knew whose he was.\u201d</div>\n  <div class=\"years\" style=\"margin-top:.8em\">\u2014 The Naylor Family</div>\n  ", shots:[
+const EPISODES = [{title:"\n  <div class=\"eyebrow\">Episode One</div>\n  <div class=\"sub\" style=\"margin-bottom:.6em\">The Naylor's</div>\n  <h1 class=\"title\">Rufus Clyde</h1>\n  <div class=\"years\">MOUNT PLEASANT, ARKANSAS</div>", memorial:"\n  <div class=\"sub\" style=\"margin-bottom:.6em\">The Naylor's</div>\n  <h1 class=\"title\">Rufus Clyde</h1>\n  <div class=\"years\">MOUNT PLEASANT, ARKANSAS</div>\n  <div class=\"rule\"></div>\n  <div class=\"quote\">\u201cHe was a good boy.<br>He knew whose he was.\u201d</div>\n  <div class=\"years\" style=\"margin-top:.8em\"></div>\n  ", shots:[
   { img: "img/new-doghouse.webp", ox: "52%", oy: "68%", s0: 1.0,  s1: 1.25, x0: "0%",  y0: "0%", x1: "0%",  y1: "-2%",
     lines: ["In 1989, a basset hound was born in Mount Pleasant, Arkansas.",
             "His name was The Naylor's Rufus Clyde."] },
@@ -339,7 +339,7 @@ async function startShow() {
   showing = true;
   const token = ++playToken;
   try {
-    if (!musicPlaying) { startPiano(); musicPlaying = true; }
+    if (!musicPlaying) { startTheme(); musicPlaying = true; }
   } catch (e) {}
   for (const slide of slides) {
     if (token !== playToken) return;
@@ -355,7 +355,7 @@ async function startShow() {
     }
   }
   if (token !== playToken) return;
-  if (musicPlaying) { stopPiano(); musicPlaying = false; }
+  if (musicPlaying) { stopTheme(); musicPlaying = false; }
   showing = false;                          // a later tap can run it again
 }
 
@@ -363,7 +363,7 @@ function stopShow() {
   playToken++;
   showing = false;
   clearStage();
-  if (musicPlaying) { stopPiano(); musicPlaying = false; }
+  if (musicPlaying) { stopTheme(); musicPlaying = false; }
   show("intro");
 }
 
@@ -392,57 +392,33 @@ setInterval(() => {
   setTimeout(() => s.remove(), 500);
 }, 900);
 
-// ---------- soft piano, made in the browser ----------
-let ac, master, pianoTimer;
-function startPiano() {
-  ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-  ac.resume();
-  master = ac.createGain(); master.gain.value = 0;
-  master.gain.linearRampToValueAtTime(0.55, ac.currentTime + 3);
+// ---------- the theme ----------
+/* "Golden Afternoons" runs 5m30s against a 5m15s show, so it plays once, no loop. */
+const theme = new Audio("audio/golden-afternoons.mp3");
+theme.preload = "auto";
+let themeFade = null;
 
-  // simple room reverb
-  const len = ac.sampleRate * 3.2, ir = ac.createBuffer(2, len, ac.sampleRate);
-  for (let c = 0; c < 2; c++) { const ch = ir.getChannelData(c);
-    for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
-  const verb = ac.createConvolver(); verb.buffer = ir;
-  const wet = ac.createGain(); wet.gain.value = .55;
-  const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2600;
-  master.connect(lp); lp.connect(ac.destination); lp.connect(verb); verb.connect(wet); wet.connect(ac.destination);
+function startTheme() {
+  clearInterval(themeFade);
+  try { theme.currentTime = 0; } catch (e) {}
+  theme.volume = 0;
+  const p = theme.play();
+  if (p && p.catch) p.catch(function () {});
+  themeFade = setInterval(function () {          // up over ~3s
+    theme.volume = Math.min(1, theme.volume + 0.02);
+    if (theme.volume >= 1) clearInterval(themeFade);
+  }, 60);
+}
 
-  // Am – F – C – G, slow and wistful
-  const chords = [[57, 60, 64, 69], [53, 57, 60, 65], [48, 55, 60, 64], [55, 59, 62, 67]];
-  const melody = [[76, 74], [72, 0], [72, 71], [74, 0]];
-  const beat = 0.95;
-  let bar = 0;
-  const playBar = () => {
-    const t0 = ac.currentTime + 0.05, ch = chords[bar % 4];
-    note(ch[0] - 12, t0, 4 * beat, .32);
-    [1, 2, 3, 2].forEach((k, i) => note(ch[k], t0 + i * beat, 2.2, .2));
-    const m = melody[bar % 4];
-    if (bar % 8 >= 4) m.forEach((n, i) => n && note(n, t0 + (i * 2 + 0.5) * beat, 2.8, .17));
-    bar++;
-  };
-  playBar(); pianoTimer = setInterval(playBar, 4 * beat * 1000);
-}
-function note(midi, t, len, vol) {
-  const f = 440 * Math.pow(2, (midi - 69) / 12);
-  const g = ac.createGain(); g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(vol, t + 0.012);
-  g.gain.exponentialRampToValueAtTime(vol * .35, t + 0.4);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  [[1, "triangle", 1], [2, "sine", .3], [3, "sine", .08]].forEach(([mul, type, amp]) => {
-    const o = ac.createOscillator(), og = ac.createGain();
-    o.type = type; o.frequency.value = f * mul; og.gain.value = amp;
-    o.connect(og); og.connect(g); o.start(t); o.stop(t + len + .1);
-  });
-  g.connect(master);
-}
-function stopPiano() {
-  if (!ac) return;
-  clearInterval(pianoTimer);
-  master.gain.cancelScheduledValues(ac.currentTime);
-  master.gain.setValueAtTime(master.gain.value, ac.currentTime);
-  master.gain.linearRampToValueAtTime(0, ac.currentTime + 4);
+function stopTheme() {
+  clearInterval(themeFade);
+  themeFade = setInterval(function () {          // down over ~4s, then park it
+    theme.volume = Math.max(0, theme.volume - 0.0125);
+    if (theme.volume <= 0) {
+      clearInterval(themeFade);
+      theme.pause();
+    }
+  }, 50);
 }
 </script>
 </body>
