@@ -327,7 +327,10 @@ function renderSlide(slide) {
     void s.el.offsetWidth;
     s.el.classList.add("on");
     cap.textContent = s.lines.join("\n");
-    captionTimer = setTimeout(() => cap.classList.add("on"), 900);
+    captionTimer = setTimeout(() => {
+      cap.classList.add("on");
+      if (musicPlaying) duckTheme();
+    }, 900);
   } else {
     if (slide.html) document.getElementById(slide.type).innerHTML = slide.html;
     show(slide.type);
@@ -349,6 +352,7 @@ async function startShow() {
       await wait(Math.max(0, slide.secs * 1000 - 1200));
       if (token !== playToken) return;
       cap.classList.remove("on");          // let the words go before the picture does
+      if (musicPlaying) liftTheme();
       await wait(1200);
     } else {
       await wait(slide.secs * 1000);
@@ -393,33 +397,39 @@ setInterval(() => {
 }, 900);
 
 // ---------- the theme ----------
-/* "Golden Afternoons" runs 5m30s against a 5m15s show, so it plays once, no loop. */
+/* "Golden Afternoons" runs 5m30s against a 5m15s show, so it plays once, no loop.
+   It ducks under each caption so the words sit forward, and lifts between them. */
 const theme = new Audio("audio/golden-afternoons.mp3");
 theme.preload = "auto";
-let themeFade = null;
+const THEME_FULL = 1, THEME_DUCK = 0.45;
+let themeTween = null;
+
+function themeTo(target, ms) {
+  clearInterval(themeTween);
+  const from = theme.volume;
+  const steps = Math.max(1, Math.round(ms / 60));
+  let i = 0;
+  themeTween = setInterval(function () {
+    i++;
+    theme.volume = Math.max(0, Math.min(1, from + (target - from) * (i / steps)));
+    if (i >= steps) {
+      clearInterval(themeTween);
+      if (target === 0) theme.pause();
+    }
+  }, 60);
+}
 
 function startTheme() {
-  clearInterval(themeFade);
   try { theme.currentTime = 0; } catch (e) {}
   theme.volume = 0;
   const p = theme.play();
   if (p && p.catch) p.catch(function () {});
-  themeFade = setInterval(function () {          // up over ~3s
-    theme.volume = Math.min(1, theme.volume + 0.02);
-    if (theme.volume >= 1) clearInterval(themeFade);
-  }, 60);
+  themeTo(THEME_FULL, 3000);
 }
 
-function stopTheme() {
-  clearInterval(themeFade);
-  themeFade = setInterval(function () {          // down over ~4s, then park it
-    theme.volume = Math.max(0, theme.volume - 0.0125);
-    if (theme.volume <= 0) {
-      clearInterval(themeFade);
-      theme.pause();
-    }
-  }, 50);
-}
+function duckTheme() { themeTo(THEME_DUCK, 1100); }   // words up
+function liftTheme() { themeTo(THEME_FULL, 1400); }   // words gone, music back
+function stopTheme() { themeTo(0, 4000); }
 </script>
 </body>
 </html>
