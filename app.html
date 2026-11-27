@@ -2006,6 +2006,7 @@
         const url = (rawUrl || "").trim();
         if (!url) return;
         stopTvScreenPlaylist();
+        stopTvScreenPage();
         const yt = youTubeEmbedFromUrl(url);
         placeableVideoModal.classList.remove("placeable-video-modal--iframe");
         placeableVideoModal.classList.add("placeable-video-modal--open");
@@ -2916,6 +2917,13 @@
         stopTvScreenPlaylist();
         stopTvScreenPage();
         tvWrap.classList.remove("tv-off");
+        const onCh = TV_CHANNELS[tvChannelIndex];
+        if (onCh && onCh.page) preloadTvScreenPage(onCh.page);
+        else if (tvScreenPage) {
+          tvScreenPage.onload = null;
+          tvScreenPage.removeAttribute("src");
+          tvPageReady = false;
+        }
         tvWrap.classList.add("tv-on");
         const ch = TV_CHANNELS[tvChannelIndex];
         tvChannelDisplay.textContent = ch.label || "";
@@ -2944,21 +2952,45 @@
         tvScreenPage.style.setProperty("--tv-page-scale", scale);
       }
 
-      function startTvScreenPage(url) {
-        if (!tvWrap || !tvScreenPage) return;
+      let tvPageReady = false, tvPageWanted = false;
+
+      /* Loaded (and sitting on its title card) the moment the channel comes on, so the
+         tap can call straight into it — the tap is also the gesture its audio needs. */
+      function preloadTvScreenPage(url) {
+        if (!tvScreenPage) return;
         const src = (url || "").trim();
         if (!src) return;
+        tvPageReady = false;
+        tvPageWanted = false;
+        tvScreenPage.onload = function () {
+          tvPageReady = true;
+          if (tvPageWanted) callTvPage("startShow");
+        };
+        tvScreenPage.src = src + (src.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now();
+      }
+
+      function callTvPage(fn) {
+        try {
+          const w = tvScreenPage && tvScreenPage.contentWindow;
+          if (w && typeof w[fn] === "function") w[fn]();
+        } catch (e) {}
+      }
+
+      function startTvScreenPage() {
+        if (!tvWrap || !tvScreenPage) return;
         closePlaceableVideoModal();
         stopTvScreenPlaylist();
         fitTvScreenPage();
         tvWrap.classList.add("tv-wrap--page");
-        tvScreenPage.src = src + (src.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now();
+        tvPageWanted = true;
+        if (tvPageReady) callTvPage("startShow");
       }
 
       function stopTvScreenPage() {
         if (!tvWrap || !tvScreenPage) return;
         tvWrap.classList.remove("tv-wrap--page");
-        tvScreenPage.removeAttribute("src");
+        tvPageWanted = false;
+        callTvPage("stopShow");
       }
 
       if (window.ResizeObserver && tvScreenOverlay) {
@@ -3093,7 +3125,7 @@
           const ch = TV_CHANNELS[tvChannelIndex];
           if (!ch) return;
           if (ch.page) {
-            startTvScreenPage(ch.page);
+            startTvScreenPage();
             return;
           }
           if (!ch.playlist || !ch.playlist.length) return;

@@ -59,22 +59,9 @@
   .years { letter-spacing: .3em; font-size: clamp(13px, 1.4vw, 17px); color: #9a968e; margin-top: 1em; }
   .quote { font-style: italic; font-size: clamp(17px, 2.1vw, 26px); color: #e6e2d9; margin-top: 2em; max-width: 720px; line-height: 1.5; }
 
-  button.play {
-    margin-top: 3em; background: none; border: 1px solid #888; color: #ddd; font-family: inherit;
-    letter-spacing: .35em; font-size: 13px; padding: 1em 2.4em; cursor: pointer; text-transform: uppercase;
-    transition: background .3s, color .3s;
-  }
-  button.play:hover { background: #ddd; color: #000; }
-  .hint { margin-top: 1.4em; font-size: 12px; color: #666; letter-spacing: .15em; }
 
-#navigation { position:fixed; inset:0; z-index:20; pointer-events:none; }
-#navigation button { pointer-events:auto; position:absolute; top:50%; transform:translateY(-50%); width:48px; height:64px; background:rgba(0,0,0,.36); border:1px solid rgba(255,255,255,.4); border-radius:3px; color:#eee; font:36px Georgia,serif; cursor:pointer; }
-#navigation button:hover,#navigation button:focus-visible { background:rgba(0,0,0,.85); }
-#navigation button:disabled { opacity:.18; cursor:default; }
-#previous { left:16px; } #next { right:16px; }
-#position { position:absolute; right:20px; bottom:18px; color:#ddd; font-size:12px; letter-spacing:.15em; text-shadow:0 1px 4px #000; }
-#caption { white-space:pre-line; }
-@media(max-width:600px){ #navigation button{width:36px;height:50px;} #previous{left:6px;} #next{right:6px;} #caption{width:78vw;} }
+#caption { white-space: pre-line; }
+@media (max-width: 600px) { #caption { width: 78vw; } }
 
   /* Common title-card anchors: names never shift when other text changes. */
   #title, #memorial { display:block; padding:0; }
@@ -107,7 +94,6 @@
 
 <div class="card on" id="intro">
   <h1 class="title">Dogs of the<br>Neighborhood</h1>
-  <button class="play" id="play">Fetch</button>
 </div>
 
 <div class="card" id="title">
@@ -115,9 +101,8 @@
 
 <div class="card" id="memorial">
 </div>
-<div class="card" id="end"><h1 class="title">Dogs of the<br>Neighborhood</h1><div class="rule"></div><button class="play" id="replay">Watch Again</button></div>
+<div class="card" id="end"><h1 class="title">Dogs of the<br>Neighborhood</h1><div class="rule"></div></div>
 
-<div id="navigation" hidden><button id="previous" aria-label="Previous slide">&#8249;</button><button id="next" aria-label="Next slide">&#8250;</button><span id="position" aria-live="polite"></span></div>
 <script>
 // ---------- THE EPISODE ----------
 // Each shot: photo, slow pan (start/end zoom + offset), and the narration lines over it.
@@ -303,50 +288,87 @@ const cap = document.getElementById("caption");
 const show = id => document.getElementById(id).classList.add("on");
 const hide = id => document.getElementById(id).classList.remove("on");
 
-// Manual slideshow: each photo and its complete caption remain until navigation.
+/* Plays start to finish like a video. No controls on screen: the room calls
+   startShow() from the TV-screen tap, which is also the gesture the piano needs. */
+const wordSeconds = line => Math.max(LINE_SECS, line.split(/\s+/).length / 2.65 + 0.7);
+
 const slides = EPISODES.flatMap(ep => [
-  {type:"title", html:ep.title},
-  ...ep.shots.map(shot=>({type:"photo",shot})),
-  {type:"memorial",html:ep.memorial}
+  { type: "title", html: ep.title, secs: 4.6 },
+  ...ep.shots.map(shot => ({
+    type: "photo",
+    shot,
+    secs: shot.lines.reduce((t, l) => t + wordSeconds(l) + PAUSE + 0.3, 0) + 2.0,
+  })),
+  { type: "memorial", html: ep.memorial, secs: 7.5 },
 ]);
-slides.push({type:"end"});
-let current=-1, activeShot=null, captionTimer=null, musicPlaying=false;
-const nav=document.getElementById("navigation");
-const prev=document.getElementById("previous"), next=document.getElementById("next");
-function renderSlide(index){
-  if(index<0 || index>=slides.length) return;
-  clearTimeout(captionTimer); cap.classList.remove("on");
-  if(activeShot){activeShot.el.classList.add("off");activeShot.el.classList.remove("on");activeShot=null;}
-  ["intro","title","memorial","end"].forEach(hide);
-  current=index; const slide=slides[index];
-  document.body.classList.toggle("clear",!!slide.shot?.fit);
-  if(slide.type==="photo"){
-    const s=slide.shot; activeShot=s;
-    s.el.classList.remove("on","off"); void s.el.offsetWidth;
+slides.push({ type: "end", secs: 0 });
+
+let activeShot = null, captionTimer = null, musicPlaying = false;
+let playToken = 0, showing = false;
+
+function clearStage() {
+  clearTimeout(captionTimer);
+  cap.classList.remove("on");
+  if (activeShot) {
+    activeShot.el.classList.add("off");
+    activeShot.el.classList.remove("on");
+    activeShot = null;
+  }
+  ["intro", "title", "memorial", "end"].forEach(hide);
+}
+
+function renderSlide(slide) {
+  clearStage();
+  document.body.classList.toggle("clear", !!(slide.shot && slide.shot.fit));
+  if (slide.type === "photo") {
+    const s = slide.shot;
+    activeShot = s;
+    s.el.classList.remove("on", "off");
+    void s.el.offsetWidth;
     s.el.classList.add("on");
-    cap.textContent=s.lines.join("\n");
-    captionTimer=setTimeout(()=>cap.classList.add("on"),350);
-  }else{
-    if(slide.html) document.getElementById(slide.type).innerHTML=slide.html;
+    cap.textContent = s.lines.join("\n");
+    captionTimer = setTimeout(() => cap.classList.add("on"), 900);
+  } else {
+    if (slide.html) document.getElementById(slide.type).innerHTML = slide.html;
     show(slide.type);
   }
-  prev.disabled=index===0; next.disabled=index===slides.length-1;
-  document.getElementById("position").textContent=`${index+1} / ${slides.length}`;
-  if(slide.type==="end" && musicPlaying){stopPiano();musicPlaying=false;}
-  else if(slide.type!=="end" && !musicPlaying){try{startPiano();musicPlaying=true;}catch(e){console.warn(e);}}
 }
-function runEpisode(){nav.hidden=false;renderSlide(0);}
-prev.onclick=()=>renderSlide(current-1);
-next.onclick=()=>renderSlide(current+1);
-document.getElementById("play").onclick=runEpisode;
-document.getElementById("replay").onclick=runEpisode;
-document.addEventListener("keydown",e=>{
-  if(e.key==="ArrowRight" || e.key==="ArrowLeft"){
-    e.preventDefault();
-    if(current<0){if(e.key==="ArrowRight")runEpisode();return;}
-    renderSlide(current+(e.key==="ArrowRight"?1:-1));
+
+async function startShow() {
+  if (showing) return;
+  showing = true;
+  const token = ++playToken;
+  try {
+    if (!musicPlaying) { startPiano(); musicPlaying = true; }
+  } catch (e) {}
+  for (const slide of slides) {
+    if (token !== playToken) return;
+    renderSlide(slide);
+    if (slide.type === "end") break;
+    if (slide.type === "photo") {
+      await wait(Math.max(0, slide.secs * 1000 - 1200));
+      if (token !== playToken) return;
+      cap.classList.remove("on");          // let the words go before the picture does
+      await wait(1200);
+    } else {
+      await wait(slide.secs * 1000);
+    }
   }
-});
+  if (token !== playToken) return;
+  if (musicPlaying) { stopPiano(); musicPlaying = false; }
+  showing = false;                          // a later tap can run it again
+}
+
+function stopShow() {
+  playToken++;
+  showing = false;
+  clearStage();
+  if (musicPlaying) { stopPiano(); musicPlaying = false; }
+  show("intro");
+}
+
+window.startShow = startShow;
+window.stopShow = stopShow;
 
 // ---------- film grain ----------
 const g = document.getElementById("grain"), gx = g.getContext("2d");
