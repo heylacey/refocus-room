@@ -518,6 +518,35 @@
       box-sizing: border-box;
     }
 
+    /* A channel whose program is a page, scaled down into the screen like a TV picture */
+    .tv-screen-page {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 1200px;
+      height: 675px;
+      border: 0;
+      background: #000;
+      transform-origin: 50% 50%;
+      transform: translate(-50%, -50%) scale(var(--tv-page-scale, 0.3));
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .tv-wrap.tv-on.tv-wrap--page .tv-screen-page {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      z-index: 1;
+    }
+
+    .tv-wrap.tv-on.tv-wrap--page .tv-screen-hit {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
     .tv-wrap.tv-on.tv-wrap--playlist .tv-screen-video {
       opacity: 1;
       visibility: visible;
@@ -1421,7 +1450,7 @@
               height="400"
               decoding="async"
             />
-            <div class="tv-screen-overlay" aria-hidden="true">
+            <div class="tv-screen-overlay" id="tvScreenOverlay" aria-hidden="true">
               <video
                 class="tv-screen-video"
                 id="tvScreenVideo"
@@ -1429,6 +1458,13 @@
                 preload="metadata"
                 tabindex="-1"
               ></video>
+              <iframe
+                class="tv-screen-page"
+                id="tvScreenPage"
+                title="Channel program"
+                allow="autoplay"
+                scrolling="no"
+              ></iframe>
               <button
                 type="button"
                 class="tv-screen-hit"
@@ -1635,6 +1671,8 @@
       const tvChannelDisplay = document.getElementById("tvChannelDisplay");
       const tvScreenHit = document.getElementById("tvScreenHit");
       const tvScreenVideo = document.getElementById("tvScreenVideo");
+      const tvScreenPage = document.getElementById("tvScreenPage");
+      const tvScreenOverlay = document.getElementById("tvScreenOverlay");
       const tvRemoteBtn = document.getElementById("tvRemoteBtn");
       const sceneHotspotBtn = document.getElementById("sceneHotspotBtn");
       const crossHotspotBtn = document.getElementById("crossHotspotBtn");
@@ -1985,30 +2023,6 @@
           placeableVideo.src = url;
           placeableVideo.play().catch(function () {});
         }
-        if (placeableVideoClose)
-          try {
-            placeableVideoClose.focus();
-          } catch (e) {}
-      }
-
-      /* Watch a full page (not an mp4) full-screen, e.g. the Classic channel's show */
-      function openPlaceablePageModal(rawUrl, label) {
-        if (!placeableVideoModal || !placeableVideo || !placeableVideoIframe) return;
-        const url = (rawUrl || "").trim();
-        if (!url) return;
-        stopTvScreenPlaylist();
-        placeableVideo.pause();
-        placeableVideo.removeAttribute("src");
-        placeableVideo.load();
-        placeableVideoModal.classList.add(
-          "placeable-video-modal--open",
-          "placeable-video-modal--iframe"
-        );
-        placeableVideoModal.removeAttribute("hidden");
-        placeableVideoModal.setAttribute("aria-hidden", "false");
-        placeableVideoModal.setAttribute("aria-label", label || "Show");
-        document.body.style.overflow = "hidden";
-        placeableVideoIframe.src = url + (url.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now();
         if (placeableVideoClose)
           try {
             placeableVideoClose.focus();
@@ -2888,6 +2902,7 @@
         if (tvChannelIndex < 0) {
           if (tvOsd) tvOsd.classList.remove("tv-osd--show");
           stopTvScreenPlaylist();
+          stopTvScreenPage();
           tvWrap.classList.remove("tv-on");
           tvWrap.classList.add("tv-off");
           tvChannelDisplay.textContent = "";
@@ -2899,6 +2914,7 @@
           return;
         }
         stopTvScreenPlaylist();
+        stopTvScreenPage();
         tvWrap.classList.remove("tv-off");
         tvWrap.classList.add("tv-on");
         const ch = TV_CHANNELS[tvChannelIndex];
@@ -2915,6 +2931,40 @@
         }
         syncTvScreenHit();
       }
+
+      /* Show a full page inside the TV screen, scaled to the glass (Classic channel). */
+      const TV_PAGE_W = 1200, TV_PAGE_H = 675;
+      function fitTvScreenPage() {
+        if (!tvScreenPage || !tvScreenOverlay) return;
+        /* offsetWidth/Height, not getBoundingClientRect: the room stage is itself
+           scaled, and the rect would fold that zoom in and oversize the picture. */
+        const w = tvScreenOverlay.offsetWidth, h = tvScreenOverlay.offsetHeight;
+        if (!w || !h) return;
+        const scale = Math.min(w / TV_PAGE_W, h / TV_PAGE_H);
+        tvScreenPage.style.setProperty("--tv-page-scale", scale);
+      }
+
+      function startTvScreenPage(url) {
+        if (!tvWrap || !tvScreenPage) return;
+        const src = (url || "").trim();
+        if (!src) return;
+        closePlaceableVideoModal();
+        stopTvScreenPlaylist();
+        fitTvScreenPage();
+        tvWrap.classList.add("tv-wrap--page");
+        tvScreenPage.src = src + (src.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now();
+      }
+
+      function stopTvScreenPage() {
+        if (!tvWrap || !tvScreenPage) return;
+        tvWrap.classList.remove("tv-wrap--page");
+        tvScreenPage.removeAttribute("src");
+      }
+
+      if (window.ResizeObserver && tvScreenOverlay) {
+        new ResizeObserver(fitTvScreenPage).observe(tvScreenOverlay);
+      }
+      window.addEventListener("resize", fitTvScreenPage);
 
       function stopTvScreenPlaylist() {
         if (typeof clearTvBumper === "function") clearTvBumper();
@@ -2964,6 +3014,7 @@
         });
         if (!list.length) return;
         closePlaceableVideoModal();
+        stopTvScreenPage();
         stopTvScreenPlaylist();
         tvPlaylistQueue = list;
         tvPlaylistIndex = 0;
@@ -3042,7 +3093,7 @@
           const ch = TV_CHANNELS[tvChannelIndex];
           if (!ch) return;
           if (ch.page) {
-            openPlaceablePageModal(ch.page, ch.label || "Channel");
+            startTvScreenPage(ch.page);
             return;
           }
           if (!ch.playlist || !ch.playlist.length) return;
