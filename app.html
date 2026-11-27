@@ -2748,7 +2748,7 @@
           words.className = "loves-text";
           words.textContent = lovesMe ? "she loves me\u2026 \u2661" : "she loves me not\u2026";
           words.style.left = FLOWER.x + "px";
-          words.style.top = FLOWER.y - 46 + "px";
+          words.style.top = FLOWER.y - 22 + "px";
           stage.appendChild(words);
           const wAnim = words.animate(
             [
@@ -2894,13 +2894,14 @@
         tvPlaylistIndex = 0;
       }
 
-      function playTvPlaylistStep() {
+      function playTvPlaylistStep(holdOnFirstFrame) {
         if (!tvScreenVideo) return;
         if (tvPlaylistIndex >= tvPlaylistQueue.length) {
           stopTvScreenPlaylist();
           return;
         }
         tvScreenVideo.src = tvPlaylistQueue[tvPlaylistIndex];
+        if (holdOnFirstFrame) { tvScreenVideo.pause(); return; }   // wait under the swipe, start from 0:00 once it clears
         tvScreenVideo.play().catch(function () {});
       }
 
@@ -2948,8 +2949,14 @@
         void tvBumper.offsetWidth;
         tvBumper.classList.add("tv-bumper--run");
         playNewsStinger();
-        tvBumperTimer = setTimeout(next, 520);                       // swap clips while the bars cover the screen
-        tvBumperEndTimer = setTimeout(function () { tvBumper.classList.remove("tv-bumper--run"); }, 1900);
+        tvBumperTimer = setTimeout(function () { next(true); }, 520);   // load the next clip while the bars cover the screen
+        tvBumperEndTimer = setTimeout(function () {                  // bars gone: play the next clip from the very start
+          tvBumper.classList.remove("tv-bumper--run");
+          if (tvScreenVideo && tvWrap.classList.contains("tv-wrap--playlist")) {
+            try { tvScreenVideo.currentTime = 0; } catch (e) {}
+            tvScreenVideo.play().catch(function () {});
+          }
+        }, 1780);
       }
 
       if (tvScreenVideo) {
