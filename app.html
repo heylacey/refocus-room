@@ -1134,7 +1134,6 @@
       left: var(--scene-hotspot-left);
       top: var(--scene-hotspot-top);
       width: var(--scene-hotspot-w);
-      max-width: 180px;
       z-index: 1;
       transform: translate(-50%, -50%);
       transform-origin: center center;
@@ -2450,6 +2449,42 @@
       }
 
       loadSceneHotspotFromStorage();
+
+      /*
+        Hobbit door, pinned to the room picture (not the screen), so it sits on the
+        baseboard at every screen size. The room picture is cropped to fit each screen,
+        so the spot is worked out from the picture each time the window changes.
+      */
+      const DOOR_ON_ROOM = {
+        x: 72,          // % across the room picture
+        floor: 68.3,    // % down the room picture where the stones should rest (baseboard meets floor)
+        width: 6,       // door width, % of the room picture's width
+      };
+      const ROOM_W = 1536, ROOM_H = 1024;        // room picture size
+      const DOOR_ART_BOTTOM = 0.848;             // stones end 84.8% down the door picture
+      const DOOR_ASPECT = 1536 / 1024;           // door picture shape
+      function placeDoorOnBaseboard() {
+        const stage = document.getElementById("roomStage");
+        if (!stage) return;
+        const W = stage.offsetWidth, H = stage.offsetHeight;
+        if (!W || !H) return;
+        const scale = Math.max(W / ROOM_W, H / ROOM_H);          // object-fit: cover
+        const rw = ROOM_W * scale, rh = ROOM_H * scale;
+        const ox = (W - rw) / 2, oy = (H - rh) / 2;
+        const doorW = rw * DOOR_ON_ROOM.width / 100;
+        const doorH = doorW / DOOR_ASPECT;
+        const stonesY = oy + rh * DOOR_ON_ROOM.floor / 100;
+        const centerY = stonesY - DOOR_ART_BOTTOM * doorH + doorH / 2;
+        const centerX = ox + rw * DOOR_ON_ROOM.x / 100;
+        const root = document.documentElement.style;
+        root.setProperty("--scene-hotspot-left", (centerX / W * 100).toFixed(3) + "%");
+        root.setProperty("--scene-hotspot-top", (centerY / H * 100).toFixed(3) + "%");
+        root.setProperty("--scene-hotspot-w", (doorW / W * 100).toFixed(3) + "%");
+        root.setProperty("--scene-hotspot-h", (doorH * 0.8 / H * 100).toFixed(3) + "%");
+      }
+      placeDoorOnBaseboard();
+      window.addEventListener("resize", placeDoorOnBaseboard);
+
       loadCrossHotspot();
       loadPlaceableDecor();
       loadPlaceableHit();
