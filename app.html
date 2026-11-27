@@ -7,10 +7,10 @@
   <title>Refocus Room</title>
   <style>
     :root {
-      --room-zoom: 1.32;
+      --room-zoom: 1.26;
       --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-      --juke-left: 6%;
-      --juke-bottom: 16%;
+      --juke-left: 7%;
+      --juke-bottom: 18%;
       --juke-width: min(78%, 504px);
       /* TV on same wall strip (width = min(% of wall-stack, max px)) */
       --tv-width-pct: 55;
@@ -108,10 +108,12 @@
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 100%;
-      height: 100%;
+      /* Locked design size: everything inside keeps the same layout on every screen;
+         --fit (set by script) scales the whole room up or down to fill the window. */
+      width: 1440px;
+      height: 900px;
       transform: translate(calc(-50% + var(--tx, 0px)), calc(-50% + var(--ty, 0px)))
-        scale(var(--room-zoom));
+        scale(calc(var(--room-zoom) * var(--fit, 1)));
       transform-origin: center center;
       will-change: transform;
       z-index: 5;
@@ -214,12 +216,12 @@
       left: var(--juke-left);
       bottom: var(--juke-bottom);
       width: var(--juke-width);
-      max-width: min(96vw, 504px);
+      max-width: 504px;
       z-index: 2;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: clamp(0.2rem, 1vw, 0.55rem);
+      gap: 0.55rem;
       pointer-events: none;
     }
 
@@ -286,7 +288,7 @@
       justify-content: center;
       text-align: center;
       padding: 0.2em;
-      font-size: clamp(0.45rem, 1.4vw, 0.72rem);
+      font-size: 0.72rem;
       font-weight: 700;
       letter-spacing: 0.12em;
       text-transform: uppercase;
@@ -679,7 +681,7 @@
       color: #2a2420;
       border: 1px solid rgba(40, 35, 30, 0.1);
       box-shadow: 0 6px 22px rgba(0, 0, 0, 0.12);
-      font-size: clamp(0.68rem, 1.5vw, 0.84rem);
+      font-size: 0.84rem;
       line-height: 1.45;
       font-weight: 400;
       font-family: Georgia, "Times New Roman", serif;
@@ -880,7 +882,7 @@
       position: absolute;
       left: 50%;
       bottom: 0;
-      font-size: clamp(1.5rem, 6vw, 2.25rem);
+      font-size: 2.25rem;
       color: rgba(255, 245, 220, 0.95);
       text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
       opacity: 0;
@@ -917,9 +919,9 @@
       align-items: baseline;
       justify-content: center;
       gap: 0.32em;
-      margin-top: clamp(-0.85rem, -2.8vw, -0.4rem);
+      margin-top: -0.85rem;
       width: 100%;
-      font-size: clamp(0.52rem, 1.35vw, 0.68rem);
+      font-size: 0.68rem;
       opacity: 0;
       transform: translateY(3px);
       transition:
@@ -1191,13 +1193,6 @@
       background: rgba(255, 255, 255, 0.06);
     }
 
-    @media (min-width: 768px) {
-      :root {
-        --room-zoom: 1.26;
-        --juke-left: 7%;
-        --juke-bottom: 18%;
-      }
-    }
   </style>
 </head>
 <body>
@@ -2450,6 +2445,17 @@
 
       loadSceneHotspotFromStorage();
 
+      /* The room is designed at 1440x900; scale it as one piece to fill any screen. */
+      const ROOM_DESIGN_W = 1440, ROOM_DESIGN_H = 900;
+      function roomFit() {
+        return Math.max(window.innerWidth / ROOM_DESIGN_W, window.innerHeight / ROOM_DESIGN_H);
+      }
+      function applyRoomFit() {
+        document.getElementById("roomStage").style.setProperty("--fit", roomFit().toFixed(5));
+      }
+      applyRoomFit();
+      window.addEventListener("resize", applyRoomFit);
+
       /*
         Hobbit door, pinned to the room picture (not the screen), so it sits on the
         baseboard at every screen size. The room picture is cropped to fit each screen,
@@ -2740,11 +2746,10 @@
       }
 
       function panLimits() {
-        const z = zoom();
-        const slack = (z - 1) / 2;
+        const scale = zoom() * roomFit();
         return {
-          maxX: slack * window.innerWidth,
-          maxY: slack * window.innerHeight,
+          maxX: Math.max(0, (ROOM_DESIGN_W * scale - window.innerWidth) / 2),
+          maxY: Math.max(0, (ROOM_DESIGN_H * scale - window.innerHeight) / 2),
         };
       }
 
