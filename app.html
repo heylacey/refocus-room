@@ -409,14 +409,13 @@
     .tv-bumper__bar--a { background: linear-gradient(90deg, #c9973f, #e8c06a); }
     .tv-bumper__bar--b { background: linear-gradient(90deg, #8f1f33, #b8304a); }
     .tv-bumper__bar--c { background: radial-gradient(ellipse at 40% 50%, #23508f 0%, #12305f 60%, #0b1d3b 100%); }
-    .tv-bumper--run .tv-bumper__bar--a { animation: tvWipe 1.7s cubic-bezier(.7, 0, .2, 1) forwards; }
-    .tv-bumper--run .tv-bumper__bar--b { animation: tvWipe 1.7s cubic-bezier(.7, 0, .2, 1) 0.06s forwards; }
-    .tv-bumper--run .tv-bumper__bar--c { animation: tvWipe 1.7s cubic-bezier(.7, 0, .2, 1) 0.12s forwards; }
+    /* one continuous swipe: straight across, no stopping on the blue */
+    .tv-bumper--run .tv-bumper__bar--a { animation: tvWipe 0.75s cubic-bezier(.45, 0, .55, 1) forwards; }
+    .tv-bumper--run .tv-bumper__bar--b { animation: tvWipe 0.75s cubic-bezier(.45, 0, .55, 1) 0.05s forwards; }
+    .tv-bumper--run .tv-bumper__bar--c { animation: tvWipe 0.75s cubic-bezier(.45, 0, .55, 1) 0.1s forwards; }
     @keyframes tvWipe {
       0%   { transform: skewX(-20deg) translateX(-150%); }
-      28%  { transform: skewX(-20deg) translateX(-14%); }
-      70%  { transform: skewX(-20deg) translateX(-14%); }
-      100% { transform: skewX(-20deg) translateX(120%); }
+      100% { transform: skewX(-20deg) translateX(125%); }
     }
 
     /* —— She loves me, she loves me not: tap the daisies on the table —— */
@@ -2927,13 +2926,13 @@
           tvAudioCtx = tvAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
           const ctx = tvAudioCtx, t = ctx.currentTime;
           // whoosh: filtered noise sweeping up
-          const len = Math.floor(ctx.sampleRate * 0.7);
+          const len = Math.floor(ctx.sampleRate * 0.5);
           const buf = ctx.createBuffer(1, len, ctx.sampleRate);
           const d = buf.getChannelData(0);
           for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len);
           const src = ctx.createBufferSource(); src.buffer = buf;
           const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 1.2;
-          bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(3200, t + 0.55);
+          bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(3200, t + 0.42);
           const g = ctx.createGain(); g.gain.value = 0.16;
           src.connect(bp); bp.connect(g); g.connect(ctx.destination); src.start(t);
         } catch (err) {}
@@ -2949,14 +2948,14 @@
         void tvBumper.offsetWidth;
         tvBumper.classList.add("tv-bumper--run");
         playNewsStinger();
-        tvBumperTimer = setTimeout(function () { next(true); }, 520);   // load the next clip while the bars cover the screen
+        tvBumperTimer = setTimeout(function () { next(true); }, 440);   // swap clips the moment the bars cover the screen
         tvBumperEndTimer = setTimeout(function () {                  // bars gone: play the next clip from the very start
           tvBumper.classList.remove("tv-bumper--run");
           if (tvScreenVideo && tvWrap.classList.contains("tv-wrap--playlist")) {
             try { tvScreenVideo.currentTime = 0; } catch (e) {}
             tvScreenVideo.play().catch(function () {});
           }
-        }, 1780);
+        }, 720);
       }
 
       if (tvScreenVideo) {
