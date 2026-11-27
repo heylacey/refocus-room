@@ -388,6 +388,37 @@
       .tv-crt, .tv-crt::after, .tv-channel-display { animation: none !important; }
     }
 
+    /* —— News-show transition between clips: colored bars swipe across and away —— */
+    .tv-bumper {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      overflow: hidden;
+      pointer-events: none;
+      visibility: hidden;
+    }
+    .tv-bumper.tv-bumper--run { visibility: visible; }
+    .tv-bumper__bar {
+      position: absolute;
+      top: -25%;
+      bottom: -25%;
+      left: 0;
+      width: 140%;
+      transform: skewX(-20deg) translateX(-150%);
+    }
+    .tv-bumper__bar--a { background: linear-gradient(90deg, #c9973f, #e8c06a); }
+    .tv-bumper__bar--b { background: linear-gradient(90deg, #8f1f33, #b8304a); }
+    .tv-bumper__bar--c { background: radial-gradient(ellipse at 40% 50%, #23508f 0%, #12305f 60%, #0b1d3b 100%); }
+    .tv-bumper--run .tv-bumper__bar--a { animation: tvWipe 1.7s cubic-bezier(.7, 0, .2, 1) forwards; }
+    .tv-bumper--run .tv-bumper__bar--b { animation: tvWipe 1.7s cubic-bezier(.7, 0, .2, 1) 0.06s forwards; }
+    .tv-bumper--run .tv-bumper__bar--c { animation: tvWipe 1.7s cubic-bezier(.7, 0, .2, 1) 0.12s forwards; }
+    @keyframes tvWipe {
+      0%   { transform: skewX(-20deg) translateX(-150%); }
+      28%  { transform: skewX(-20deg) translateX(-14%); }
+      70%  { transform: skewX(-20deg) translateX(-14%); }
+      100% { transform: skewX(-20deg) translateX(120%); }
+    }
+
     /* —— She loves me, she loves me not: tap the daisies on the table —— */
     .daisy-pick-btn {
       position: absolute;
@@ -407,14 +438,18 @@
     .daisy-pick-btn:focus-visible { outline: 2px solid rgba(233, 185, 73, 0.8); outline-offset: 2px; }
     .daisy-petal {
       position: absolute;
-      width: 14px;
-      height: 31px;
-      margin: -15px 0 0 -7px;
+      width: 10px;
+      height: 20px;
+      margin: -10px 0 0 -5px;
       z-index: 6;
       pointer-events: none;
-      filter: drop-shadow(0 3px 3px rgba(60, 40, 20, 0.35)) drop-shadow(0 0 1px rgba(120, 90, 50, 0.4));
+      filter: drop-shadow(0 2px 2px rgba(60, 40, 20, 0.28));
     }
-    .daisy-petal svg { width: 100%; height: 100%; display: block; }
+    .daisy-petal img { width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; }
+    /* resting on the white tabletop: a soft contact shadow so the white petal reads */
+    .daisy-petal.daisy-petal--resting {
+      filter: drop-shadow(0 1px 1px rgba(70, 50, 30, 0.55)) drop-shadow(0 2px 4px rgba(70, 50, 30, 0.25));
+    }
     .loves-text {
       position: absolute;
       z-index: 6;
@@ -423,7 +458,7 @@
       white-space: nowrap;
       font-family: "Dancing Script", "Brush Script MT", cursive;
       font-weight: 600;
-      font-size: 1.5rem;
+      font-size: 1.05rem;
       color: #a8435f;
       text-shadow: 0 0 6px rgba(255, 252, 246, 0.95), 0 0 14px rgba(255, 252, 246, 0.8), 0 1px 2px rgba(90, 30, 50, 0.18);
     }
@@ -1407,6 +1442,11 @@
               <div class="tv-crt" aria-hidden="true"></div>
               <div class="tv-static" aria-hidden="true"></div>
               <span class="tv-osd" id="tvOsd" aria-hidden="true"></span>
+              <div class="tv-bumper" id="tvBumper" aria-hidden="true">
+                <span class="tv-bumper__bar tv-bumper__bar--a"></span>
+                <span class="tv-bumper__bar tv-bumper__bar--b"></span>
+                <span class="tv-bumper__bar tv-bumper__bar--c"></span>
+              </div>
             </div>
           </div>
         </div>
@@ -2648,15 +2688,17 @@
         const stage = document.getElementById("roomStage");
         if (!stage) return;
         const FLOWER = { x: 816, y: 514 };   // top of the daisies (room design px)
-        const FLOOR_Y = 690;                 // where petals settle
+        // petals settle on the tabletop, scattered in front of the vase (room design px)
+        const TABLE = { left: 790, right: 902, top: 566, bottom: 580 };
+        const MAX_PETALS_ON_TABLE = 10;
+        const resting = [];
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "daisy-pick-btn";
         btn.setAttribute("aria-label", "Pick a daisy petal");
         stage.appendChild(btn);
         let picks = 0;
-        const PETAL_SVG =
-          '<svg viewBox="0 0 10 22"><path d="M5 0.6C8.2 3.4 9.4 8.6 8.6 13.4 7.9 17.6 6.6 21.2 5 21.4 3.4 21.2 2.1 17.6 1.4 13.4 0.6 8.6 1.8 3.4 5 0.6Z" fill="#fffdf7" stroke="rgba(160,125,75,.85)" stroke-width=".7"/><path d="M5 3.5V19" stroke="rgba(200,185,160,.45)" stroke-width=".45"/></svg>';
+        const PETAL_IMG = '<img src="art/petal.png" alt="" draggable="false">';
         const reduce = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
         btn.addEventListener("click", function (e) {
@@ -2667,27 +2709,38 @@
           // the petal
           const petal = document.createElement("div");
           petal.className = "daisy-petal";
-          petal.innerHTML = PETAL_SVG;
-          petal.style.left = FLOWER.x + (Math.random() * 16 - 8) + "px";
+          petal.innerHTML = PETAL_IMG;
+          const startX = FLOWER.x + (Math.random() * 16 - 8);
+          petal.style.left = startX + "px";
           petal.style.top = FLOWER.y + "px";
           stage.appendChild(petal);
-          const dir = Math.random() < 0.5 ? -1 : 1;
-          const fall = FLOOR_Y - FLOWER.y;
+          const landX = TABLE.left + Math.random() * (TABLE.right - TABLE.left);
+          const landY = TABLE.top + Math.random() * (TABLE.bottom - TABLE.top);
+          const dx = landX - startX;
+          const dir = dx >= 0 ? 1 : -1;
+          const fall = landY - FLOWER.y;
+          const restTurn = (70 + Math.random() * 40) * (Math.random() < 0.5 ? -1 : 1);
           const pts = reduce
-            ? [ { transform: "translate(0,0)", opacity: 1 }, { transform: "translate(0," + fall + "px)", opacity: 1 } ]
+            ? [ { transform: "translate(0,0)", opacity: 1 }, { transform: "translate(" + dx + "px," + fall + "px) rotate(" + restTurn + "deg)", opacity: 1 } ]
             : [
                 { transform: "translate(0,0) rotate(0deg) scale(.6)", opacity: 0, offset: 0 },
-                { transform: "translate(" + 10 * dir + "px,-58px) rotate(" + 110 * dir + "deg) scale(1)", opacity: 1, offset: 0.14 },
-                { transform: "translate(" + 26 * dir + "px,-30px) rotate(" + 60 * dir + "deg)", offset: 0.28 },
-                { transform: "translate(" + 2 * dir + "px," + (fall * 0.22) + "px) rotate(" + -30 * dir + "deg)", offset: 0.44 },
-                { transform: "translate(" + 24 * dir + "px," + (fall * 0.48) + "px) rotate(" + 55 * dir + "deg)", offset: 0.6 },
-                { transform: "translate(" + 6 * dir + "px," + (fall * 0.74) + "px) rotate(" + -20 * dir + "deg)", offset: 0.78 },
-                { transform: "translate(" + 18 * dir + "px," + fall + "px) rotate(" + 80 * dir + "deg)", offset: 1 },
+                { transform: "translate(" + 8 * dir + "px,-62px) rotate(" + 110 * dir + "deg) scale(1)", opacity: 1, offset: 0.16 },
+                { transform: "translate(" + (dx * 0.35 + 18 * dir) + "px,-44px) rotate(" + 60 * dir + "deg)", offset: 0.32 },
+                { transform: "translate(" + (dx * 0.5 - 10 * dir) + "px," + (-30 + (fall + 30) * 0.3) + "px) rotate(" + -30 * dir + "deg)", offset: 0.5 },
+                { transform: "translate(" + (dx * 0.75 + 12 * dir) + "px," + (-30 + (fall + 30) * 0.62) + "px) rotate(" + 45 * dir + "deg)", offset: 0.7 },
+                { transform: "translate(" + (dx * 0.92 - 4 * dir) + "px," + (-30 + (fall + 30) * 0.88) + "px) rotate(" + -15 * dir + "deg)", offset: 0.86 },
+                { transform: "translate(" + dx + "px," + fall + "px) rotate(" + restTurn + "deg) scaleY(.82)", offset: 1 },
               ];
           const fallAnim = petal.animate(pts, { duration: reduce ? 900 : 3400, easing: "cubic-bezier(.33,.0,.35,1)", fill: "forwards" });
           fallAnim.onfinish = function () {
-            const fade = petal.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1400, delay: 1600, fill: "forwards" });
-            fade.onfinish = function () { petal.remove(); };
+            // keep a little pile on the table; the oldest fades once there are too many
+            petal.classList.add("daisy-petal--resting");
+            resting.push(petal);
+            if (resting.length > MAX_PETALS_ON_TABLE) {
+              const old = resting.shift();
+              const fade = old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1200, fill: "forwards" });
+              fade.onfinish = function () { old.remove(); };
+            }
           };
 
           // the words
@@ -2695,7 +2748,7 @@
           words.className = "loves-text";
           words.textContent = lovesMe ? "she loves me\u2026 \u2661" : "she loves me not\u2026";
           words.style.left = FLOWER.x + "px";
-          words.style.top = FLOWER.y - 62 + "px";
+          words.style.top = FLOWER.y - 46 + "px";
           stage.appendChild(words);
           const wAnim = words.animate(
             [
@@ -2725,6 +2778,7 @@
             "linear-gradient(145deg, #1a3358 0%, #2d5590 48%, #152a48 100%)",
           label: "News",
           num: "03",
+          bumper: "Fairytale News",
           playlist: [
             "video/fairy-news.mp4",      /* fairy news anchor: up next, The Three Billy Goats Gruff */
             "video/goat-interview.mp4",  /* then: a goat interviewed by the fairy anchor */
@@ -2829,6 +2883,7 @@
       }
 
       function stopTvScreenPlaylist() {
+        if (typeof clearTvBumper === "function") clearTvBumper();
         if (tvWrap) tvWrap.classList.remove("tv-wrap--playlist");
         if (tvScreenVideo) {
           tvScreenVideo.pause();
@@ -2863,10 +2918,48 @@
         playTvPlaylistStep();
       }
 
+      /* Between clips: a news-show wipe (bars + logo + whoosh), switching the video while the screen is covered */
+      var tvBumper = document.getElementById("tvBumper");
+      var tvBumperTimer = null, tvBumperEndTimer = null, tvAudioCtx = null;
+      function playNewsStinger() {
+        try {
+          tvAudioCtx = tvAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          const ctx = tvAudioCtx, t = ctx.currentTime;
+          // whoosh: filtered noise sweeping up
+          const len = Math.floor(ctx.sampleRate * 0.7);
+          const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len);
+          const src = ctx.createBufferSource(); src.buffer = buf;
+          const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 1.2;
+          bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(3200, t + 0.55);
+          const g = ctx.createGain(); g.gain.value = 0.16;
+          src.connect(bp); bp.connect(g); g.connect(ctx.destination); src.start(t);
+        } catch (err) {}
+      }
+      function clearTvBumper() {
+        clearTimeout(tvBumperTimer); clearTimeout(tvBumperEndTimer);
+        if (tvBumper) tvBumper.classList.remove("tv-bumper--run");
+      }
+      function runTvBumperThen(next) {
+        const ch = TV_CHANNELS[tvChannelIndex] || {};
+        if (!tvBumper) { next(); return; }
+        clearTvBumper();
+        void tvBumper.offsetWidth;
+        tvBumper.classList.add("tv-bumper--run");
+        playNewsStinger();
+        tvBumperTimer = setTimeout(next, 520);                       // swap clips while the bars cover the screen
+        tvBumperEndTimer = setTimeout(function () { tvBumper.classList.remove("tv-bumper--run"); }, 1900);
+      }
+
       if (tvScreenVideo) {
         tvScreenVideo.addEventListener("ended", function () {
           tvPlaylistIndex += 1;
-          playTvPlaylistStep();
+          if (tvPlaylistIndex < tvPlaylistQueue.length) {
+            runTvBumperThen(playTvPlaylistStep);
+          } else {
+            playTvPlaylistStep();
+          }
         });
       }
 
