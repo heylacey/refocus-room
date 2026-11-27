@@ -40,15 +40,10 @@
       --cross-hotspot-top: 38.39%;
       --cross-hotspot-w: 14%;
       --cross-hotspot-h: 22%;
-      /*
-        Bible verse card — anchor point sits just left of the cross (toward the TV).
-        --verse-box-tx pins the card by its right edge so it opens to the left of that point.
-      */
-      --verse-wall-left: 61.5%;
-      --verse-wall-top: 38%;
-      --verse-box-tx: calc(-100% - 14px);
-      --verse-wall-width-pct: 15;
-      --verse-wall-width-max-rem: 9;
+      /* Bible verse card — hangs centered under the cross, below the TV (never over it) */
+      --verse-wall-left: 65.6%;
+      --verse-wall-top: 44.5%;
+      --verse-card-width: 224px;
       /* TV screen area inside the TV art (tune if the bezel doesn’t line up) */
       --tv-screen-inset-top: 14%;
       --tv-screen-inset-left: 11%;
@@ -663,84 +658,84 @@
       left: var(--verse-wall-left);
       top: var(--verse-wall-top);
       z-index: 5;
-      width: min(
-        calc(var(--verse-wall-width-pct, 22) * 1%),
-        calc(var(--verse-wall-width-max-rem, 11) * 1rem)
-      );
-      max-width: min(
-        calc(var(--verse-wall-width-pct, 22) * 1%),
-        calc(var(--verse-wall-width-max-rem, 11) * 1rem)
-      );
+      width: var(--verse-card-width);
       margin: 0;
-      padding: 0.6rem 0.75rem;
-      text-align: left;
-      border-radius: 10px;
-      background: rgba(252, 250, 246, 0.88);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      color: #2a2420;
-      border: 1px solid rgba(40, 35, 30, 0.1);
-      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.12);
-      font-size: 0.84rem;
-      line-height: 1.45;
-      font-weight: 400;
-      font-family: Georgia, "Times New Roman", serif;
+      padding: 0.95rem 1.1rem 0.85rem;
+      text-align: center;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #fffdf8 0%, #f8f1e4 100%);
+      color: #3b2f25;
+      border: 1px solid rgba(150, 110, 70, 0.38);
+      box-shadow:
+        inset 0 0 0 4px #fffdf8,
+        inset 0 0 0 5px rgba(176, 138, 82, 0.28),
+        0 12px 28px rgba(70, 45, 20, 0.18),
+        0 2px 6px rgba(70, 45, 20, 0.10);
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
-      transform: translate(var(--verse-box-tx), -50%);
-      transform-origin: 100% 50%;
+      transform: translate(-50%, 0);
       box-sizing: border-box;
-      hyphens: auto;
-      -webkit-hyphens: auto;
+      hyphens: none;
+      -webkit-hyphens: none;
+    }
+    .verse-box .verse-text {
+      margin: 0;
+      font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 500;
+      font-size: 1.12rem;
+      line-height: 1.32;
+      text-wrap: balance;
+      overflow-wrap: normal;
+      word-break: normal;
+    }
+    .verse-box .verse-ornament {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      margin: 0.55rem auto 0.4rem;
+      width: 72%;
+    }
+    .verse-box .verse-ornament::before,
+    .verse-box .verse-ornament::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(176, 138, 82, 0.75), transparent);
+    }
+    .verse-box .verse-ornament svg { width: 14px; height: 14px; flex: none; }
+    .verse-box .verse-ref {
+      margin: 0;
+      font-family: "Outfit", system-ui, sans-serif;
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #8a6a48;
     }
 
     .verse-box.verse-box--playing {
       visibility: visible;
-      animation: verseBoxShow 4s var(--ease-out) forwards;
+      animation: verseBoxShow 7s var(--ease-out) forwards;
     }
 
     @keyframes verseBoxShow {
-      0% {
-        opacity: 0;
-        transform: translate(var(--verse-box-tx), calc(-50% + 12px));
-      }
-      12% {
-        opacity: 1;
-        transform: translate(var(--verse-box-tx), -50%);
-      }
-      70% {
-        opacity: 1;
-        transform: translate(var(--verse-box-tx), -50%);
-      }
-      100% {
-        opacity: 0;
-        transform: translate(var(--verse-box-tx), calc(-50% - 10px));
-      }
+      0%   { opacity: 0; transform: translate(-50%, 10px); filter: blur(3px); }
+      10%  { opacity: 1; transform: translate(-50%, 0);    filter: blur(0); }
+      82%  { opacity: 1; transform: translate(-50%, 0);    filter: blur(0); }
+      100% { opacity: 0; transform: translate(-50%, -6px); filter: blur(2px); }
     }
 
     @media (prefers-reduced-motion: reduce) {
       .verse-box.verse-box--playing {
-        animation: verseBoxReduced 3.4s ease forwards;
+        animation: verseBoxReduced 6s ease forwards;
       }
-
       @keyframes verseBoxReduced {
-        0% {
-          opacity: 0;
-          transform: translate(var(--verse-box-tx), -50%);
-        }
-        12% {
-          opacity: 1;
-          transform: translate(var(--verse-box-tx), -50%);
-        }
-        78% {
-          opacity: 1;
-          transform: translate(var(--verse-box-tx), -50%);
-        }
-        100% {
-          opacity: 0;
-          transform: translate(var(--verse-box-tx), -50%);
-        }
+        0%   { opacity: 0; }
+        10%  { opacity: 1; }
+        85%  { opacity: 1; }
+        100% { opacity: 0; }
       }
     }
 
@@ -1194,6 +1189,9 @@
     }
 
   </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=Outfit:wght@400&display=swap" rel="stylesheet">
 </head>
 <body>
   <div class="window" id="window" aria-label="Look around the room">
@@ -1869,7 +1867,26 @@
         verseWhisperSeq += 1;
         const seq = verseWhisperSeq;
         verseWhisperToast.classList.remove("verse-box--playing");
-        verseWhisperToast.textContent = message;
+        const parts = String(message).split(" — ");
+        const verseText = parts[0];
+        const verseRef = parts[1] || "";
+        verseWhisperToast.textContent = "";
+        const vt = document.createElement("p");
+        vt.className = "verse-text";
+        vt.textContent = "\u201C" + verseText + "\u201D";
+        const orn = document.createElement("div");
+        orn.className = "verse-ornament";
+        orn.setAttribute("aria-hidden", "true");
+        orn.innerHTML =
+          '<svg viewBox="0 0 20 20"><g fill="#fffaf0" stroke="rgba(150,110,70,.55)" stroke-width=".6">' +
+          [0, 45, 90, 135, 180, 225, 270, 315].map(function (a) {
+            return '<ellipse cx="10" cy="4.6" rx="2.1" ry="4.2" transform="rotate(' + a + ' 10 10)"/>';
+          }).join("") +
+          '</g><circle cx="10" cy="10" r="2.6" fill="#e9b949"/></svg>';
+        const vr = document.createElement("p");
+        vr.className = "verse-ref";
+        vr.textContent = verseRef;
+        verseWhisperToast.append(vt, orn, vr);
         verseWhisperToast.setAttribute("aria-hidden", "false");
         void verseWhisperToast.offsetWidth;
         verseWhisperToast.classList.add("verse-box--playing");
@@ -2506,20 +2523,13 @@
             "linear-gradient(145deg, #1a3358 0%, #2d5590 48%, #152a48 100%)",
           label: "News",
           playlist: [
-            "https://video.wixstatic.com/video/0caac7_9605361f25ca4704841957362c0ee514/720p/mp4/file.mp4",
-            "https://video.wixstatic.com/video/0caac7_448bf594730c4bb7a730b9e92bc6b9e8/720p/mp4/file.mp4",
-            "https://video.wixstatic.com/video/0caac7_b1fd1959b7b540aeb7b2bacba931ac16/720p/mp4/file.mp4",
-            "https://video.wixstatic.com/video/0caac7_c12b5a61efdd41bab5b75ea2826606fa/720p/mp4/file.mp4",
-            "https://video.wixstatic.com/video/0caac7_6e128e3a2e2c4792abff19551eeca767/720p/mp4/file.mp4",
+            "video/fairy-news.mp4",   /* fairy news anchor: up next, The Three Billy Goats Gruff */
           ],
         },
         {
           gradient:
             "linear-gradient(145deg, #481a30 0%, #842d52 50%, #301020 100%)",
           label: "Drama",
-          playlist: [
-            "https://video.wixstatic.com/video/0caac7_55935a2b3f984848b4965027ec3d3105/720p/mp4/file.mp4",
-          ],
         },
         {
           gradient:
