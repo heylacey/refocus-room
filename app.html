@@ -297,6 +297,137 @@
       opacity: 1;
     }
 
+    /* —— 90s TV look on the channel title screens —— */
+    .tv-channel-display {
+      font-family: "VT323", "Courier New", monospace;
+      font-weight: 400;
+      font-size: 2.3rem;
+      letter-spacing: 0.1em;
+      color: #f6f1e4;
+      text-shadow:
+        -1.5px 0 rgba(255, 40, 80, 0.6),
+        1.5px 0 rgba(40, 200, 255, 0.6),
+        0 0 12px rgba(255, 255, 255, 0.35);
+      filter: saturate(1.2) contrast(1.08);
+    }
+    .tv-wrap.tv-on:not(.tv-wrap--playlist) .tv-channel-display {
+      animation: tvTitleJitter 3.2s steps(1) infinite;
+    }
+    @keyframes tvTitleJitter {
+      0%, 46%, 50%, 100% { transform: translate(0, 0); }
+      47% { transform: translate(1px, -1px); }
+      48% { transform: translate(-1px, 1px); }
+      49% { transform: translate(0, 1px); }
+    }
+    .tv-crt {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      background:
+        radial-gradient(ellipse at center, rgba(255, 255, 255, 0.06) 0%, transparent 55%, rgba(0, 0, 0, 0.55) 100%),
+        repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.32) 0px, rgba(0, 0, 0, 0.32) 1px, transparent 1px, transparent 3px);
+      animation: tvFlicker 0.14s steps(2) infinite;
+    }
+    .tv-crt::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 22%;
+      top: -25%;
+      background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.07), transparent);
+      animation: tvRollBar 6.5s linear infinite;
+    }
+    .tv-wrap.tv-on:not(.tv-wrap--playlist) .tv-crt { opacity: 1; }
+    @keyframes tvFlicker { 0% { filter: brightness(1); } 50% { filter: brightness(1.06); } }
+    @keyframes tvRollBar { 0% { top: -25%; } 100% { top: 105%; } }
+
+    .tv-static {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0;
+      background-color: #777;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 160px 160px;
+    }
+    .tv-wrap.tv-static-burst .tv-static {
+      animation: tvStatic 0.42s steps(6) forwards;
+    }
+    @keyframes tvStatic {
+      0%   { opacity: 1;    background-position: 0 0; }
+      20%  { opacity: 1;    background-position: -53px 31px; }
+      40%  { opacity: 0.95; background-position: 37px -61px; }
+      60%  { opacity: 0.85; background-position: -71px -17px; }
+      80%  { opacity: 0.5;  background-position: 13px 47px; }
+      100% { opacity: 0;    background-position: -29px -83px; }
+    }
+
+    .tv-osd {
+      position: absolute;
+      top: 7%;
+      right: 6%;
+      z-index: 4;
+      pointer-events: none;
+      font-family: "VT323", "Courier New", monospace;
+      font-size: 1rem;
+      line-height: 1;
+      letter-spacing: 0.06em;
+      color: #7dff6a;
+      text-shadow: 0 0 6px rgba(125, 255, 106, 0.75), 0 0 1px #000;
+      opacity: 0;
+    }
+    .tv-osd.tv-osd--show { animation: tvOsd 3s steps(1) forwards; }
+    @keyframes tvOsd { 0% { opacity: 1; } 99% { opacity: 1; } 100% { opacity: 0; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tv-crt, .tv-crt::after, .tv-channel-display { animation: none !important; }
+    }
+
+    /* —— She loves me, she loves me not: tap the daisies on the table —— */
+    .daisy-pick-btn {
+      position: absolute;
+      left: 816px;
+      top: 527px;
+      width: 54px;
+      height: 54px;
+      transform: translate(-50%, -50%);
+      z-index: 4;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      border-radius: 50%;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .daisy-pick-btn:focus-visible { outline: 2px solid rgba(233, 185, 73, 0.8); outline-offset: 2px; }
+    .daisy-petal {
+      position: absolute;
+      width: 14px;
+      height: 31px;
+      margin: -15px 0 0 -7px;
+      z-index: 6;
+      pointer-events: none;
+      filter: drop-shadow(0 3px 3px rgba(60, 40, 20, 0.35)) drop-shadow(0 0 1px rgba(120, 90, 50, 0.4));
+    }
+    .daisy-petal svg { width: 100%; height: 100%; display: block; }
+    .loves-text {
+      position: absolute;
+      z-index: 6;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      white-space: nowrap;
+      font-family: "Dancing Script", "Brush Script MT", cursive;
+      font-weight: 600;
+      font-size: 1.5rem;
+      color: #a8435f;
+      text-shadow: 0 0 6px rgba(255, 252, 246, 0.95), 0 0 14px rgba(255, 252, 246, 0.8), 0 1px 2px rgba(90, 30, 50, 0.18);
+    }
+
     .tv-screen-hit {
       position: absolute;
       inset: 0;
@@ -1191,7 +1322,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=Outfit:wght@400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=Outfit:wght@400&family=VT323&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
 </head>
 <body>
   <div class="window" id="window" aria-label="Look around the room">
@@ -1273,6 +1404,9 @@
               >
                 <span class="tv-channel-display" id="tvChannelDisplay"></span>
               </button>
+              <div class="tv-crt" aria-hidden="true"></div>
+              <div class="tv-static" aria-hidden="true"></div>
+              <span class="tv-osd" id="tvOsd" aria-hidden="true"></span>
             </div>
           </div>
         </div>
@@ -2508,6 +2642,74 @@
       placeDoorOnBaseboard();
       window.addEventListener("resize", placeDoorOnBaseboard);
 
+      /* She loves me, she loves me not — tap the daisies on the table: a petal is plucked,
+         pops up, flutters down to the floor, and the words float up (alternating each tap). */
+      (function setupDaisyPick() {
+        const stage = document.getElementById("roomStage");
+        if (!stage) return;
+        const FLOWER = { x: 816, y: 514 };   // top of the daisies (room design px)
+        const FLOOR_Y = 690;                 // where petals settle
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "daisy-pick-btn";
+        btn.setAttribute("aria-label", "Pick a daisy petal");
+        stage.appendChild(btn);
+        let picks = 0;
+        const PETAL_SVG =
+          '<svg viewBox="0 0 10 22"><path d="M5 0.6C8.2 3.4 9.4 8.6 8.6 13.4 7.9 17.6 6.6 21.2 5 21.4 3.4 21.2 2.1 17.6 1.4 13.4 0.6 8.6 1.8 3.4 5 0.6Z" fill="#fffdf7" stroke="rgba(160,125,75,.85)" stroke-width=".7"/><path d="M5 3.5V19" stroke="rgba(200,185,160,.45)" stroke-width=".45"/></svg>';
+        const reduce = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        btn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          const lovesMe = picks % 2 === 0;
+          picks += 1;
+
+          // the petal
+          const petal = document.createElement("div");
+          petal.className = "daisy-petal";
+          petal.innerHTML = PETAL_SVG;
+          petal.style.left = FLOWER.x + (Math.random() * 16 - 8) + "px";
+          petal.style.top = FLOWER.y + "px";
+          stage.appendChild(petal);
+          const dir = Math.random() < 0.5 ? -1 : 1;
+          const fall = FLOOR_Y - FLOWER.y;
+          const pts = reduce
+            ? [ { transform: "translate(0,0)", opacity: 1 }, { transform: "translate(0," + fall + "px)", opacity: 1 } ]
+            : [
+                { transform: "translate(0,0) rotate(0deg) scale(.6)", opacity: 0, offset: 0 },
+                { transform: "translate(" + 10 * dir + "px,-58px) rotate(" + 110 * dir + "deg) scale(1)", opacity: 1, offset: 0.14 },
+                { transform: "translate(" + 26 * dir + "px,-30px) rotate(" + 60 * dir + "deg)", offset: 0.28 },
+                { transform: "translate(" + 2 * dir + "px," + (fall * 0.22) + "px) rotate(" + -30 * dir + "deg)", offset: 0.44 },
+                { transform: "translate(" + 24 * dir + "px," + (fall * 0.48) + "px) rotate(" + 55 * dir + "deg)", offset: 0.6 },
+                { transform: "translate(" + 6 * dir + "px," + (fall * 0.74) + "px) rotate(" + -20 * dir + "deg)", offset: 0.78 },
+                { transform: "translate(" + 18 * dir + "px," + fall + "px) rotate(" + 80 * dir + "deg)", offset: 1 },
+              ];
+          const fallAnim = petal.animate(pts, { duration: reduce ? 900 : 3400, easing: "cubic-bezier(.33,.0,.35,1)", fill: "forwards" });
+          fallAnim.onfinish = function () {
+            const fade = petal.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1400, delay: 1600, fill: "forwards" });
+            fade.onfinish = function () { petal.remove(); };
+          };
+
+          // the words
+          const words = document.createElement("div");
+          words.className = "loves-text";
+          words.textContent = lovesMe ? "she loves me\u2026 \u2661" : "she loves me not\u2026";
+          words.style.left = FLOWER.x + "px";
+          words.style.top = FLOWER.y - 62 + "px";
+          stage.appendChild(words);
+          const wAnim = words.animate(
+            [
+              { opacity: 0, transform: "translate(-50%,-30%)", filter: "blur(3px)" },
+              { opacity: 1, transform: "translate(-50%,-50%)", filter: "blur(0)", offset: 0.18 },
+              { opacity: 1, transform: "translate(-50%,-62%)", filter: "blur(0)", offset: 0.75 },
+              { opacity: 0, transform: "translate(-50%,-78%)", filter: "blur(2px)" },
+            ],
+            { duration: 2800, easing: "ease-out", fill: "forwards" }
+          );
+          wAnim.onfinish = function () { words.remove(); };
+        });
+      })();
+
       loadCrossHotspot();
       loadPlaceableDecor();
       loadPlaceableHit();
@@ -2522,6 +2724,7 @@
           gradient:
             "linear-gradient(145deg, #1a3358 0%, #2d5590 48%, #152a48 100%)",
           label: "News",
+          num: "03",
           playlist: [
             "video/fairy-news.mp4",      /* fairy news anchor: up next, The Three Billy Goats Gruff */
             "video/goat-interview.mp4",  /* then: a goat interviewed by the fairy anchor */
@@ -2532,16 +2735,19 @@
           gradient:
             "linear-gradient(145deg, #481a30 0%, #842d52 50%, #301020 100%)",
           label: "Drama",
+          num: "07",
         },
         {
           gradient:
             "linear-gradient(145deg, #1a4838 0%, #2d6b52 100%)",
           label: "Nature",
+          num: "12",
         },
         {
           gradient:
             "linear-gradient(145deg, #3a3020 0%, #6b5a38 50%, #282010 100%)",
           label: "Classic",
+          num: "21",
         },
       ];
 
@@ -2574,8 +2780,25 @@
         else tvScreenHit.setAttribute("aria-label", "");
       }
 
+      /* 90s TV: a burst of static and the green "CH 03" in the corner on every channel change */
+      const tvOsd = document.getElementById("tvOsd");
+      function flashTvChannelNumber(num) {
+        if (tvWrap) {
+          tvWrap.classList.remove("tv-static-burst");
+          void tvWrap.offsetWidth;
+          tvWrap.classList.add("tv-static-burst");
+        }
+        if (tvOsd) {
+          tvOsd.textContent = "CH " + num;
+          tvOsd.classList.remove("tv-osd--show");
+          void tvOsd.offsetWidth;
+          tvOsd.classList.add("tv-osd--show");
+        }
+      }
+
       function renderTv() {
         if (tvChannelIndex < 0) {
+          if (tvOsd) tvOsd.classList.remove("tv-osd--show");
           stopTvScreenPlaylist();
           tvWrap.classList.remove("tv-on");
           tvWrap.classList.add("tv-off");
@@ -2592,6 +2815,7 @@
         tvWrap.classList.add("tv-on");
         const ch = TV_CHANNELS[tvChannelIndex];
         tvChannelDisplay.textContent = ch.label || "";
+        flashTvChannelNumber(ch.num || String(tvChannelIndex + 1).padStart(2, "0"));
         if (ch.src) {
           tvChannelDisplay.style.background = "#000";
           tvChannelDisplay.style.backgroundImage = 'url("' + ch.src + '")';
