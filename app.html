@@ -3737,7 +3737,7 @@
           rumble.type = "sine";
           rumble.frequency.value = 23 + Math.random() * 4;   // 23–27Hz, never twice the same
           const rumbleDepth = ctx.createGain();
-          rumbleDepth.gain.value = 0.45;
+          rumbleDepth.gain.value = 0.35;   // deeper and the gain swings negative at the trough
           rumble.connect(rumbleDepth).connect(shake.gain);
 
           /* the slow swell of breathing in and out */
@@ -3745,7 +3745,7 @@
           breath.type = "sine";
           breath.frequency.value = 0.4 + Math.random() * 0.15;
           const breathDepth = ctx.createGain();
-          breathDepth.gain.value = 0.2;
+          breathDepth.gain.value = 0.12;
           breath.connect(breathDepth).connect(shake.gain);
 
           const master = ctx.createGain();
