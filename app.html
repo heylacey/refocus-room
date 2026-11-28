@@ -2313,6 +2313,100 @@
         }
       }
 
+      /*
+        Shift+L copies the room's current arrangement as a CSS block, ready to paste
+        into the :root defaults above. Shift+P placement is remembered per browser in
+        localStorage; pasting the block into :root is what makes it permanent for every
+        device and survives a cleared cache. Shift+X forgets this browser's saved
+        arrangement so the baked-in defaults show through again.
+      */
+      const ROOM_LAYOUT_VARS = [
+        ["--room-placeable-left", "%"],
+        ["--room-placeable-top", "%"],
+        ["--room-placeable-width-pct", ""],
+        ["--room-placeable-scale", ""],
+        ["--placeable-hit-left", "%"],
+        ["--placeable-hit-top", "%"],
+        ["--placeable-hit-w", "%"],
+        ["--placeable-hit-h", "%"],
+      ];
+      /*
+        Only the Shift+P-placeable pieces are listed. The cross and the fairy door are
+        positioned by code (the fairy door is re-pinned to the room picture on every
+        resize), so copying their computed values would bake in a one-off number that
+        the pinning then moves again.
+      */
+
+      function roomLayoutCss() {
+        const s = getComputedStyle(document.documentElement);
+        const lines = ROOM_LAYOUT_VARS.map(function (pair) {
+          const name = pair[0], unit = pair[1];
+          const n = parseFloat(s.getPropertyValue(name));
+          if (!Number.isFinite(n)) return null;
+          const v = unit === "%" ? n.toFixed(2) + "%" : (Math.round(n * 1000) / 1000).toString();
+          return "      " + name + ": " + v + ";";
+        }).filter(Boolean);
+        return lines.join("\n");
+      }
+
+      let roomLayoutToastTimer = null;
+      function showRoomLayoutToast(msg) {
+        let el = document.getElementById("roomLayoutToast");
+        if (!el) {
+          el = document.createElement("div");
+          el.id = "roomLayoutToast";
+          el.setAttribute("role", "status");
+          el.setAttribute("aria-live", "polite");
+          el.style.cssText =
+            "position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);" +
+            "max-width:80vw;padding:0.7em 1.1em;border-radius:12px;" +
+            "background:rgba(18,14,10,0.92);color:#f3e8d4;" +
+            "font:500 15px/1.35 ui-rounded,-apple-system,system-ui,sans-serif;" +
+            "text-align:center;z-index:99999;pointer-events:none;" +
+            "box-shadow:0 8px 28px rgba(0,0,0,0.45);opacity:0;transition:opacity 0.25s ease;";
+          document.body.appendChild(el);
+        }
+        el.textContent = msg;
+        void el.offsetWidth;
+        el.style.opacity = "1";
+        clearTimeout(roomLayoutToastTimer);
+        roomLayoutToastTimer = setTimeout(function () {
+          el.style.opacity = "0";
+        }, 3200);
+      }
+
+      function copyRoomLayout() {
+        const css = roomLayoutCss();
+        try { console.log("/* Room layout — paste into :root */\n" + css); } catch (err) {}
+        function done() { showRoomLayoutToast("Layout copied. Paste it to Claude to make it permanent."); }
+        function fallback() {
+          const ta = document.createElement("textarea");
+          ta.value = css;
+          ta.style.cssText = "position:fixed;top:-200vh;left:-200vw;";
+          document.body.appendChild(ta);
+          ta.select();
+          let ok = false;
+          try { ok = document.execCommand("copy"); } catch (err) {}
+          ta.remove();
+          if (ok) done();
+          else showRoomLayoutToast("Couldn't copy — the layout is in the browser console.");
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(css).then(done, fallback);
+        } else fallback();
+      }
+
+      function forgetRoomLayout() {
+        const keys = [PLACEABLE_DECOR_KEY, PLACEABLE_HIT_KEY, CROSS_HOTSPOT_KEY, SCENE_HOTSPOT_KEY];
+        try { keys.forEach(function (k) { localStorage.removeItem(k); }); } catch (err) {}
+        const el = document.documentElement;
+        ROOM_LAYOUT_VARS.forEach(function (pair) { el.style.removeProperty(pair[0]); });
+        ["--cross-hotspot-left", "--cross-hotspot-top", "--cross-hotspot-w", "--cross-hotspot-h"]
+          .forEach(function (n) { el.style.removeProperty(n); });
+        loadSceneHotspotFromStorage();
+        showRoomLayoutToast("This browser's saved layout is cleared — showing the built-in one.");
+      }
+
       function setHitPlacingMode(on) {
         if (on) {
           if (placeablePlacingMode) setPlaceablePlacingMode(false);
@@ -2610,6 +2704,30 @@
             return;
           e.preventDefault();
           setPlaceablePlacingMode(!placeablePlacingMode);
+          return;
+        }
+        if (
+          !inField &&
+          (e.key === "l" || e.key === "L") &&
+          e.shiftKey &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.altKey
+        ) {
+          e.preventDefault();
+          copyRoomLayout();
+          return;
+        }
+        if (
+          !inField &&
+          (e.key === "x" || e.key === "X") &&
+          e.shiftKey &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.altKey
+        ) {
+          e.preventDefault();
+          forgetRoomLayout();
           return;
         }
         if (e.key !== "Escape") return;
