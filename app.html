@@ -3082,6 +3082,27 @@
         tvPageWanted = false;
         tvScreenPage.onload = function () {
           tvPageReady = true;
+          /*
+            The show runs in an iframe, so the moment it takes focus the room's own
+            shortcuts (Shift+P, Shift+L, Shift+X) stop reaching this document. Same
+            origin, so hand them back out.
+          */
+          try {
+            const d = tvScreenPage.contentDocument;
+            if (d)
+              d.addEventListener("keydown", function (ev) {
+                if (!ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+                const k = (ev.key || "").toLowerCase();
+                if (k !== "p" && k !== "l" && k !== "x") return;
+                document.dispatchEvent(
+                  new KeyboardEvent("keydown", {
+                    key: ev.key,
+                    shiftKey: true,
+                    bubbles: true,
+                  })
+                );
+              });
+          } catch (err) {}
           if (tvPageWanted) callTvPage("startShow");
         };
         tvScreenPage.src = src + (src.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now();
