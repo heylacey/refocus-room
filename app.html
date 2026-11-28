@@ -1617,9 +1617,9 @@
             <div class="notes-layer" id="notesLayer" aria-hidden="true"></div>
           </button>
           <div class="juke-pop" id="jukePop" role="group" aria-label="Jukebox controls">
-            <button type="button" id="btnPrev" aria-label="Back to start">◀</button>
+            <button type="button" id="btnPrev" aria-label="Previous song">◀</button>
             <button type="button" class="juke-play" id="btnPlay" aria-label="Play">▶</button>
-            <button type="button" id="btnNext" aria-label="Start over">▷</button>
+            <button type="button" id="btnNext" aria-label="Next song">▷</button>
           </div>
         </div>
       </div>
@@ -1723,11 +1723,7 @@
       ></button>
     </div>
   </div>
-  <audio
-    id="jukeAudio"
-    preload="metadata"
-    src="https://static.wixstatic.com/mp3/0caac7_1b40b335ea3e4d9898a8222e17cce344.mp3"
-  ></audio>
+  <audio id="jukeAudio" preload="metadata"></audio>
   <div class="vignette" aria-hidden="true"></div>
   <div class="fairy-dust-layer" id="fairyDustLayer" aria-hidden="true">
     <div class="fairy-dust-layer__glow" aria-hidden="true"></div>
@@ -3521,22 +3517,59 @@
         syncPlayLabel();
       });
 
-      btnPrev.addEventListener("click", function () {
-        audio.currentTime = 0;
-        if (audio.paused) audio.play().catch(function () {});
+      /* The records in the jukebox. Back skips to the top of the song first,
+         the way a real one does, and only drops to the previous record if you
+         are already at the start. */
+      const JUKEBOX_TRACKS = [
+        {
+          title: "We're Grand",
+          src: "https://static.wixstatic.com/mp3/0caac7_1b40b335ea3e4d9898a8222e17cce344.mp3",
+        },
+        {
+          title: "The God of Everything and Me",
+          src: "audio/the-god-of-everything-and-me.mp3",
+        },
+        {
+          title: "Look What You're Growing",
+          src: "audio/look-what-youre-growing.mp3",
+        },
+        {
+          title: "You Called It Planted",
+          src: "audio/you-called-it-planted.mp3",
+        },
+      ];
+      let jukeTrack = 0;
+
+      function loadJukeTrack(i, play) {
+        jukeTrack = (i + JUKEBOX_TRACKS.length) % JUKEBOX_TRACKS.length;
+        const t = JUKEBOX_TRACKS[jukeTrack];
+        audio.src = t.src;
+        jukeboxBtn.setAttribute("aria-label", "Jukebox — " + t.title);
+        if (play) audio.play().catch(function () {});
         syncPlayLabel();
+      }
+
+      btnPrev.addEventListener("click", function () {
+        if (audio.currentTime > 2) {           // partway in: back to the top of this one
+          audio.currentTime = 0;
+          if (audio.paused) audio.play().catch(function () {});
+          syncPlayLabel();
+          return;
+        }
+        loadJukeTrack(jukeTrack - 1, true);    // already at the start: the record before
       });
 
       btnNext.addEventListener("click", function () {
-        audio.currentTime = 0;
-        if (audio.paused) audio.play().catch(function () {});
-        syncPlayLabel();
+        loadJukeTrack(jukeTrack + 1, true);
       });
 
       audio.addEventListener("play", syncPlayLabel);
       audio.addEventListener("pause", syncPlayLabel);
-      audio.addEventListener("ended", syncPlayLabel);
-      syncPlayLabel();
+      /* one record finishes, the next drops */
+      audio.addEventListener("ended", function () {
+        loadJukeTrack(jukeTrack + 1, true);
+      });
+      loadJukeTrack(0, false);
 
       function zoom() {
         const s = getComputedStyle(document.documentElement);
