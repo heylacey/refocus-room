@@ -54,6 +54,12 @@
       --scene-hotspot-top: 64.6%;
       --scene-hotspot-w: 6%;
       --scene-hotspot-h: 7%;
+      /* Cat royals portrait: left of the TV, centred on the TV's height */
+      --cat-pic-left: 18.4%;
+      --cat-pic-top: 33.94%;        /* same height as the middle of the TV */
+      --cat-pic-width-pct: 10;
+      --cat-pic-width-max-px: 196;
+      --cat-pic-scale: 1;
       /* Optional wall art beside framed cross (right of frame); Shift+P to adjust */
       --room-placeable-left: 69%;
       --room-placeable-top: 34%;
@@ -646,6 +652,104 @@
     .cross-hotspot:focus-visible {
       outline: 2px solid rgba(200, 210, 255, 0.95);
       outline-offset: 2px;
+    }
+
+    /* —— Cat royals: hangs left of the TV, purrs when you visit —— */
+    .cat-portrait {
+      position: absolute;
+      left: var(--cat-pic-left);
+      top: var(--cat-pic-top);
+      width: min(
+        calc(var(--cat-pic-width-pct, 10) * 1%),
+        calc(var(--cat-pic-width-max-px, 196) * 1px)
+      );
+      z-index: 3;
+      line-height: 0;
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transform: translate(-50%, -50%) scale(var(--cat-pic-scale, 1));
+      transform-origin: center center;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+      transition: filter 0.5s var(--ease-out);
+    }
+
+    /* the frame itself never changes shape — only the whole picture moves */
+    .cat-portrait__inner {
+      display: block;
+      width: 100%;
+      transform-origin: center center;
+      will-change: transform;
+    }
+
+    .cat-portrait img {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+      pointer-events: none;
+    }
+
+    /* settled: the faintest breath, so it is never quite still */
+    .cat-portrait__inner {
+      animation: catRest 7.5s ease-in-out infinite;
+    }
+
+    @keyframes catRest {
+      50% {
+        transform: scale(1.004) rotate(0.12deg);
+      }
+    }
+
+    /* roused: a deeper breath, a slow lean, and the rumble of the purr */
+    .cat-portrait.purring {
+      filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.5))
+        drop-shadow(0 0 16px rgba(255, 208, 130, 0.35));
+    }
+
+    .cat-portrait.purring .cat-portrait__inner {
+      animation:
+        catBreathe 2.6s ease-in-out infinite,
+        catLean 9s ease-in-out infinite,
+        catRumble 0.11s steps(2, end) infinite;
+    }
+
+    @keyframes catBreathe {
+      50% {
+        scale: 1.035;
+      }
+    }
+
+    @keyframes catLean {
+      33% {
+        rotate: -0.7deg;
+      }
+      66% {
+        rotate: 0.7deg;
+      }
+    }
+
+    /* the purr you can see: a sub-pixel shiver at roughly a cat's 25Hz */
+    @keyframes catRumble {
+      50% {
+        translate: 0.45px -0.35px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cat-portrait__inner,
+      .cat-portrait.purring .cat-portrait__inner {
+        animation: none;
+      }
+    }
+
+    .cat-portrait:focus-visible {
+      outline: 2px solid rgba(255, 214, 150, 0.9);
+      outline-offset: 6px;
+      border-radius: 4px;
     }
 
     .room-placeable {
@@ -1623,6 +1727,23 @@
           </div>
         </div>
       </div>
+      <button
+        type="button"
+        class="cat-portrait"
+        id="catPortrait"
+        aria-label="A portrait of four royal cats — listen to them purr"
+      >
+        <span class="cat-portrait__inner">
+          <img
+            src="art/cat-royals.webp"
+            alt=""
+            width="844"
+            height="1125"
+            draggable="false"
+            decoding="async"
+          />
+        </span>
+      </button>
       <!-- Optional extra decor: Shift+P to move/resize; position saved in localStorage -->
       <div class="room-placeable" id="roomPlaceable">
         <img
@@ -3132,7 +3253,7 @@
           label: "Drama",
           num: "07",
           playlist: [
-            "video/mirror-mirror-tonight.mp4?v=11",  /* Mirror Mirror Tonight: opening, hair, Wendell (arrival, slippers, salad + goodbye), Goldie (arrival, cottage, cookies, goodbye), Sir Ribbit arrives (122s) */
+            "video/mirror-mirror-tonight.mp4?v=12",  /* Mirror Mirror Tonight: opening, hair, Wendell (arrival, slippers, salad + goodbye), Goldie (arrival, cottage, cookies, goodbye), Sir Ribbit (arrival, curse interview) (136s) */
           ],
         },
         {
@@ -3570,6 +3691,125 @@
         loadJukeTrack(jukeTrack + 1, true);
       });
       loadJukeTrack(0, false);
+
+      /* ——— The cat royals ———
+         No recording: the purr is built here. A real cat rumbles at about 25Hz,
+         so that is filtered noise with its volume shaken 25 times a second, with
+         a slower swell under it for the breathing in and out. */
+      (function catRoyals() {
+        const pic = document.getElementById("catPortrait");
+        if (!pic) return;
+
+        let ctx = null, nodes = null, stopTimer = null;
+
+        function build() {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          ctx = ctx || new Ctx();
+
+          /* brown noise: the body of the rumble */
+          const len = Math.floor(ctx.sampleRate * 2);
+          const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const d = buf.getChannelData(0);
+          let last = 0;
+          for (let i = 0; i < len; i++) {
+            const white = Math.random() * 2 - 1;
+            last = (last + 0.021 * white) / 1.02;
+            d[i] = last * 3.2;
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+
+          const low = ctx.createBiquadFilter();
+          low.type = "lowpass";
+          low.frequency.value = 440;
+          low.Q.value = 0.6;
+
+          const high = ctx.createBiquadFilter();
+          high.type = "highpass";
+          high.frequency.value = 55;
+
+          /* the purr itself: gain shaken at a cat's rumble rate */
+          const shake = ctx.createGain();
+          shake.gain.value = 0.55;
+          const rumble = ctx.createOscillator();
+          rumble.type = "sine";
+          rumble.frequency.value = 23 + Math.random() * 4;   // 23–27Hz, never twice the same
+          const rumbleDepth = ctx.createGain();
+          rumbleDepth.gain.value = 0.45;
+          rumble.connect(rumbleDepth).connect(shake.gain);
+
+          /* the slow swell of breathing in and out */
+          const breath = ctx.createOscillator();
+          breath.type = "sine";
+          breath.frequency.value = 0.4 + Math.random() * 0.15;
+          const breathDepth = ctx.createGain();
+          breathDepth.gain.value = 0.2;
+          breath.connect(breathDepth).connect(shake.gain);
+
+          const master = ctx.createGain();
+          master.gain.value = 0;
+
+          src.connect(high).connect(low).connect(shake).connect(master).connect(ctx.destination);
+          src.start();
+          rumble.start();
+          breath.start();
+          return { src, rumble, breath, master };
+        }
+
+        function start() {
+          clearTimeout(stopTimer);
+          if (!nodes) nodes = build();
+          if (!nodes || !ctx) return;
+          if (ctx.state === "suspended") ctx.resume().catch(function () {});
+          const t = ctx.currentTime;
+          nodes.master.gain.cancelScheduledValues(t);
+          nodes.master.gain.setValueAtTime(nodes.master.gain.value, t);
+          nodes.master.gain.linearRampToValueAtTime(0.26, t + 0.45);
+          pic.classList.add("purring");
+        }
+
+        function stop() {
+          pic.classList.remove("purring");
+          if (!nodes || !ctx) return;
+          const t = ctx.currentTime;
+          nodes.master.gain.cancelScheduledValues(t);
+          nodes.master.gain.setValueAtTime(nodes.master.gain.value, t);
+          nodes.master.gain.linearRampToValueAtTime(0, t + 0.7);
+          /* let it ring out, then tear the nodes down so nothing idles */
+          clearTimeout(stopTimer);
+          stopTimer = setTimeout(function () {
+            try {
+              nodes.src.stop();
+              nodes.rumble.stop();
+              nodes.breath.stop();
+            } catch (e) {}
+            nodes = null;
+          }, 1100);
+        }
+
+        /* hover on a mouse; tap to toggle where there is no hover */
+        if (matchMedia("(hover: hover)").matches) {
+          pic.addEventListener("mouseenter", start);
+          pic.addEventListener("mouseleave", stop);
+          pic.addEventListener("focus", start);
+          pic.addEventListener("blur", stop);
+          pic.addEventListener("click", function (e) {
+            e.stopPropagation();
+          });
+        } else {
+          pic.addEventListener("click", function (e) {
+            e.stopPropagation();
+            if (pic.classList.contains("purring")) stop();
+            else start();
+          });
+        }
+        /* don't let a stroke over the picture drag the room */
+        pic.addEventListener("pointerdown", function (e) {
+          e.stopPropagation();
+        });
+      })();
 
       function zoom() {
         const s = getComputedStyle(document.documentElement);
