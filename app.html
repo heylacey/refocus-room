@@ -712,22 +712,27 @@
 
     /* The portrait comes alive: a loop playing in the picture area, inside the frame.
        With no clip present it never fades up and the painting simply stays a painting. */
-    .cat-portrait__film {
+    .cat-portrait__screen {
       position: absolute;
       top: var(--cat-film-top);
       left: var(--cat-film-left);
       right: var(--cat-film-right);
       bottom: var(--cat-film-bottom);
-      width: auto;
-      height: auto;
-      object-fit: cover;
-      opacity: 0;
+      overflow: hidden;
       pointer-events: none;
+      opacity: 0;
       transition: opacity 0.9s var(--ease-out);
     }
 
-    .cat-portrait.alive .cat-portrait__film {
+    .cat-portrait.alive .cat-portrait__screen {
       opacity: 1;
+    }
+
+    .cat-portrait__film {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     /* roused: a deeper breath, a slow lean, and the rumble of the purr */
@@ -1768,15 +1773,17 @@
             draggable="false"
             decoding="async"
           />
-          <video
-            class="cat-portrait__film"
-            id="catFilm"
-            muted
-            loop
-            playsinline
-            preload="none"
-            aria-hidden="true"
-          ></video>
+          <span class="cat-portrait__screen">
+            <video
+              class="cat-portrait__film"
+              id="catFilm"
+              muted
+              loop
+              playsinline
+              preload="none"
+              aria-hidden="true"
+            ></video>
+          </span>
         </span>
       </button>
       <!-- Optional extra decor: Shift+P to move/resize; position saved in localStorage -->
@@ -3731,9 +3738,58 @@
          No recording: the purr is built here. A real cat rumbles at about 25Hz,
          so that is filtered noise with its volume shaken 25 times a second, with
          a slower swell under it for the breathing in and out. */
+      /* lean in to look at the picture and the room holds still, so the frame
+         cannot drift out from under the pointer */
+      let catPortraitHovered = false;
+
       (function catRoyals() {
         const pic = document.getElementById("catPortrait");
         if (!pic) return;
+
+        /* Drop a loop in at this path and the painting starts moving — the cats
+           blink and shift while you are there, and settle when you leave. Until
+           then the still painting breathes on its own and nothing here fires. */
+        const CAT_FILM = "art/cat-royals.mp4";
+        const film = document.getElementById("catFilm");
+        let filmOk = false;
+        if (film) {
+          film.addEventListener("canplay", function () {
+            filmOk = true;
+          });
+          film.addEventListener("error", function () {
+            filmOk = false;
+          });
+          /* ask for it before loading it, so a room with no clip stays quiet */
+          fetch(CAT_FILM, { method: "HEAD" })
+            .then(function (r) {
+              if (!r.ok) return;
+              film.src = CAT_FILM;
+              film.load();
+            })
+            .catch(function () {});
+        }
+
+        /* play() resolves a beat later, so remember whether we still want it by
+           then — otherwise a quick in-and-out leaves the clip running */
+        let filmWanted = false;
+
+        function wake() {
+          filmWanted = true;
+          if (!film || !filmOk) return;
+          film.play().then(function () {
+            if (filmWanted) pic.classList.add("alive");
+            else film.pause();
+          }).catch(function () {});
+        }
+
+        function sleep() {
+          filmWanted = false;
+          if (!film) return;
+          pic.classList.remove("alive");
+          setTimeout(function () {
+            if (!filmWanted) film.pause();
+          }, 900);
+        }
 
         let ctx = null, nodes = null, stopTimer = null;
 
@@ -3805,6 +3861,10 @@
           pic.classList.add("purring");
         }
 
+        /* the picture waking and the purr starting are the same moment */
+        const rouse = function () { catPortraitHovered = true; wake(); start(); };
+        const settle = function () { catPortraitHovered = false; sleep(); stop(); };
+
         function stop() {
           pic.classList.remove("purring");
           if (!nodes || !ctx) return;
@@ -3826,18 +3886,18 @@
 
         /* hover on a mouse; tap to toggle where there is no hover */
         if (matchMedia("(hover: hover)").matches) {
-          pic.addEventListener("mouseenter", start);
-          pic.addEventListener("mouseleave", stop);
-          pic.addEventListener("focus", start);
-          pic.addEventListener("blur", stop);
+          pic.addEventListener("mouseenter", rouse);
+          pic.addEventListener("mouseleave", settle);
+          pic.addEventListener("focus", rouse);
+          pic.addEventListener("blur", settle);
           pic.addEventListener("click", function (e) {
             e.stopPropagation();
           });
         } else {
           pic.addEventListener("click", function (e) {
             e.stopPropagation();
-            if (pic.classList.contains("purring")) stop();
-            else start();
+            if (pic.classList.contains("purring")) settle();
+            else rouse();
           });
         }
         /* don't let a stroke over the picture drag the room */
@@ -4064,6 +4124,7 @@
           if (e.pointerType === "touch") return;
           syncPuppyPointerHover(e.clientX, e.clientY);
           if (placeablePlacingMode || hitPlacingMode) return;
+          if (catPortraitHovered) return;
           updatePointerClient(e.clientX, e.clientY);
           hideHint();
           ensureTick();
