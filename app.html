@@ -2375,10 +2375,74 @@
         }, 3200);
       }
 
+      /*
+        A 3-second toast was too easy to miss, and a blocked clipboard left nothing to
+        show for the keypress. Put the layout on screen instead and leave it there: she
+        can read it, select it and copy it by hand whether or not the clipboard worked.
+      */
+      function showRoomLayoutPanel(css, copied) {
+        let el = document.getElementById("roomLayoutPanel");
+        if (!el) {
+          el = document.createElement("div");
+          el.id = "roomLayoutPanel";
+          el.setAttribute("role", "dialog");
+          el.setAttribute("aria-label", "Room layout");
+          el.style.cssText =
+            "position:fixed;inset:0;z-index:99999;display:flex;align-items:center;" +
+            "justify-content:center;background:rgba(10,8,6,0.55);padding:5vmin;";
+          el.addEventListener("click", function (ev) {
+            if (ev.target === el) el.remove();
+          });
+          document.body.appendChild(el);
+        }
+        el.textContent = "";
+
+        const card = document.createElement("div");
+        card.style.cssText =
+          "max-width:min(560px,92vw);width:100%;background:#1b1611;color:#f3e8d4;" +
+          "border-radius:16px;padding:1.4em 1.5em 1.2em;box-shadow:0 18px 50px rgba(0,0,0,0.55);" +
+          "font:500 15px/1.4 ui-rounded,-apple-system,system-ui,sans-serif;";
+
+        const h = document.createElement("div");
+        h.textContent = "Room layout";
+        h.style.cssText = "font-size:19px;font-weight:700;margin:0 0 0.15em;";
+
+        const sub = document.createElement("div");
+        sub.textContent = copied
+          ? "Copied to your clipboard. Paste it to Claude and it gets baked into the room for good."
+          : "Your browser blocked the copy \u2014 select this and copy it, then paste it to Claude.";
+        sub.style.cssText = "opacity:0.78;margin:0 0 0.9em;font-size:14px;";
+
+        const pre = document.createElement("pre");
+        pre.textContent = css;
+        pre.style.cssText =
+          "margin:0 0 1em;padding:0.9em 1em;border-radius:10px;background:#0e0b08;" +
+          "color:#e8dcc6;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;" +
+          "white-space:pre;overflow:auto;max-height:42vh;user-select:text;";
+
+        const close = document.createElement("button");
+        close.type = "button";
+        close.textContent = "Close";
+        close.style.cssText =
+          "appearance:none;border:0;border-radius:999px;padding:0.55em 1.4em;cursor:pointer;" +
+          "background:#f3e8d4;color:#1b1611;font:600 15px/1 inherit;";
+        close.addEventListener("click", function () { el.remove(); });
+
+        card.append(h, sub, pre, close);
+        el.appendChild(card);
+
+        const r = document.createRange();
+        r.selectNodeContents(pre);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(r);
+        close.focus();
+      }
+
       function copyRoomLayout() {
         const css = roomLayoutCss();
-        try { console.log("/* Room layout — paste into :root */\n" + css); } catch (err) {}
-        function done() { showRoomLayoutToast("Layout copied. Paste it to Claude to make it permanent."); }
+        try { console.log("/* Room layout \u2014 paste into :root */\n" + css); } catch (err) {}
+        function show(ok) { showRoomLayoutPanel(css, ok); }
         function fallback() {
           const ta = document.createElement("textarea");
           ta.value = css;
@@ -2388,11 +2452,10 @@
           let ok = false;
           try { ok = document.execCommand("copy"); } catch (err) {}
           ta.remove();
-          if (ok) done();
-          else showRoomLayoutToast("Couldn't copy — the layout is in the browser console.");
+          show(ok);
         }
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(css).then(done, fallback);
+          navigator.clipboard.writeText(css).then(function () { show(true); }, fallback);
         } else fallback();
       }
 
@@ -2731,6 +2794,11 @@
           return;
         }
         if (e.key !== "Escape") return;
+        const layoutPanel = document.getElementById("roomLayoutPanel");
+        if (layoutPanel) {
+          layoutPanel.remove();
+          return;
+        }
         if (tvWrap && tvWrap.classList.contains("tv-wrap--playlist")) {
           stopTvScreenPlaylist();
           return;
