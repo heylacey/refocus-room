@@ -59,10 +59,14 @@
       --cat-film-left: 10.4%;
       --cat-film-right: 10.4%;
       --cat-film-bottom: 8.2%;
-      /* Cat royals portrait: left of the TV, centred on the TV's height */
-      --cat-pic-left: 18.4%;
-      --cat-pic-top: 33.94%;        /* same height as the middle of the TV */
-      --cat-pic-width-pct: 10;
+      /* Cat royals portrait: hangs in the strip of wall between the TV and the
+         cross, centred on the TV's height. Every number is a % of .room-stage,
+         the locked 1440x900 design surface, so it keeps this exact spot on the
+         wall at any screen size. The wall strip runs 55.5% -> 61.9% (TV's right
+         edge to the cross), so the width is what fits inside it with a margin. */
+      --cat-pic-left: 58.5%;
+      --cat-pic-top: 32.1%;         /* same height as the middle of the TV */
+      --cat-pic-width-pct: 5.7;
       --cat-pic-width-max-px: 196;
       --cat-pic-scale: 1;
       /* Optional wall art beside framed cross (right of frame); Shift+P to adjust */
@@ -659,7 +663,7 @@
       outline-offset: 2px;
     }
 
-    /* —— Cat royals: hangs left of the TV, purrs when you visit —— */
+    /* —— Cat royals: hangs right of the TV, purrs when you visit —— */
     .cat-portrait {
       position: absolute;
       left: var(--cat-pic-left);
