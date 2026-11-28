@@ -54,6 +54,11 @@
       --scene-hotspot-top: 64.6%;
       --scene-hotspot-w: 6%;
       --scene-hotspot-h: 7%;
+      /* The live picture area inside the gold frame (tune if the clip sits proud) */
+      --cat-film-top: 8.6%;
+      --cat-film-left: 10.4%;
+      --cat-film-right: 10.4%;
+      --cat-film-bottom: 8.2%;
       /* Cat royals portrait: left of the TV, centred on the TV's height */
       --cat-pic-left: 18.4%;
       --cat-pic-top: 33.94%;        /* same height as the middle of the TV */
@@ -679,6 +684,7 @@
     /* the frame itself never changes shape — only the whole picture moves */
     .cat-portrait__inner {
       display: block;
+      position: relative;
       width: 100%;
       transform-origin: center center;
       will-change: transform;
@@ -702,6 +708,26 @@
       50% {
         transform: scale(1.004) rotate(0.12deg);
       }
+    }
+
+    /* The portrait comes alive: a loop playing in the picture area, inside the frame.
+       With no clip present it never fades up and the painting simply stays a painting. */
+    .cat-portrait__film {
+      position: absolute;
+      top: var(--cat-film-top);
+      left: var(--cat-film-left);
+      right: var(--cat-film-right);
+      bottom: var(--cat-film-bottom);
+      width: auto;
+      height: auto;
+      object-fit: cover;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.9s var(--ease-out);
+    }
+
+    .cat-portrait.alive .cat-portrait__film {
+      opacity: 1;
     }
 
     /* roused: a deeper breath, a slow lean, and the rumble of the purr */
@@ -1742,6 +1768,15 @@
             draggable="false"
             decoding="async"
           />
+          <video
+            class="cat-portrait__film"
+            id="catFilm"
+            muted
+            loop
+            playsinline
+            preload="none"
+            aria-hidden="true"
+          ></video>
         </span>
       </button>
       <!-- Optional extra decor: Shift+P to move/resize; position saved in localStorage -->
@@ -3253,7 +3288,7 @@
           label: "Drama",
           num: "07",
           playlist: [
-            "video/mirror-mirror-tonight.mp4?v=13",  /* Mirror Mirror Tonight: opening, hair, Wendell (arrival, slippers, salad + goodbye), Goldie (arrival, cottage, cookies, goodbye), Sir Ribbit (arrival, curse, flies) (151s) */
+            "video/mirror-mirror-tonight.mp4?v=14",  /* Mirror Mirror Tonight: opening, hair, Wendell (arrival, slippers, salad + goodbye), Goldie (arrival, cottage, cookies, goodbye), Sir Ribbit (arrival, curse, flies, goodbye) (165s) */
           ],
         },
         {
