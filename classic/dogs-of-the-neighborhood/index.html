@@ -263,6 +263,7 @@ EPISODES.push({"title": "<div class=\"eyebrow\">Episode Three</div><div class=\"
 const SHOTS = EPISODES.flatMap(e => e.shots);
 const LINE_SECS = 4.6;   // how long each narration line stays up
 const PAUSE = 0.9;       // breath between lines
+const INTRO_HOLD = 2.0;  // the opening card sits on screen this long before the first episode title
 
 // ---------- build the shots ----------
 const stage = document.getElementById("stage");
@@ -344,6 +345,10 @@ async function startShow() {
   try {
     if (!musicPlaying) { startTheme(); musicPlaying = true; }
   } catch (e) {}
+  /* hold the opening card so it can be read, then hand off to the first episode title */
+  show("intro");
+  await wait(INTRO_HOLD * 1000);
+  if (token !== playToken) return;
   for (const slide of slides) {
     if (token !== playToken) return;
     renderSlide(slide);
