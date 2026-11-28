@@ -952,6 +952,117 @@
       touch-action: manipulation;
     }
 
+    /*
+      Tricks. The wrap already carries the room's placement transform (translate +
+      scale), so the performance happens on an inner layer that is free to move.
+    */
+    .puppy-perform {
+      position: relative;
+      /*
+        The art is a 500x500 square with a lot of transparent margin, so pivoting at
+        "center bottom" swings him off the rug. This sits the pivot under the dog.
+      */
+      transform-origin: 57% 86%;
+    }
+
+    .puppy-wrap--trick .puppy-perform {
+      animation-duration: 1.6s;
+      animation-timing-function: cubic-bezier(0.34, 1.3, 0.5, 1);
+      animation-fill-mode: both;
+    }
+    .puppy-wrap--trick-sit .puppy-perform { animation-name: puppySit; }
+    .puppy-wrap--trick-speak .puppy-perform { animation-name: puppySpeak; }
+    .puppy-wrap--trick-shake .puppy-perform { animation-name: puppyShake; }
+    .puppy-wrap--trick-rollover .puppy-perform {
+      animation-name: puppyRollOver;
+      animation-duration: 2.2s;
+      animation-timing-function: ease-in-out;
+    }
+    .puppy-wrap--trick-playdead .puppy-perform {
+      animation-name: puppyPlayDead;
+      animation-duration: 2.6s;
+      animation-timing-function: ease-in-out;
+    }
+
+    @keyframes puppySit {
+      0% { transform: none; }
+      35% { transform: translateY(2%) scaleY(0.9) scaleX(1.05); }
+      70% { transform: translateY(1%) scaleY(0.96) scaleX(1.02); }
+      100% { transform: none; }
+    }
+    @keyframes puppySpeak {
+      0% { transform: none; }
+      18% { transform: translateY(-6%) scaleY(1.05); }
+      36% { transform: translateY(0) scaleY(0.96); }
+      56% { transform: translateY(-4%) scaleY(1.03); }
+      76% { transform: translateY(0) scaleY(0.98); }
+      100% { transform: none; }
+    }
+    @keyframes puppyShake {
+      0%, 100% { transform: none; }
+      15% { transform: rotate(-7deg); }
+      35% { transform: rotate(6deg); }
+      55% { transform: rotate(-5deg); }
+      75% { transform: rotate(3deg); }
+      90% { transform: rotate(-1deg); }
+    }
+    /*
+      The rug is part of the dog's artwork, so anything past a slight tilt takes the rug
+      with it. He rolls by squashing, flipping over and coming back the other way.
+    */
+    @keyframes puppyRollOver {
+      0% { transform: none; }
+      14% { transform: translateY(1.5%) scaleY(0.88) scaleX(1.06); }
+      28% { transform: translateY(1%) rotate(-8deg) scaleX(0.5) scaleY(0.95); }
+      42% { transform: translateY(1%) rotate(8deg) scaleX(-0.5) scaleY(0.95); }
+      56% { transform: scaleX(-1) scaleY(0.92) translateY(1.5%); }
+      70% { transform: translateY(1%) rotate(8deg) scaleX(-0.5) scaleY(0.95); }
+      84% { transform: translateY(1%) rotate(-8deg) scaleX(0.5) scaleY(0.95); }
+      94% { transform: scaleY(0.94) scaleX(1.04) translateY(1%); }
+      100% { transform: none; }
+    }
+    @keyframes puppyPlayDead {
+      0% { transform: none; }
+      14% { transform: translateY(-4%) scaleY(1.05); }
+      30% { transform: rotate(-11deg) translateY(2.5%) scaleY(0.82) scaleX(1.08); }
+      74% { transform: rotate(-11deg) translateY(2.5%) scaleY(0.82) scaleX(1.08); }
+      90% { transform: rotate(0deg) translateY(0) scaleY(1.02); }
+      100% { transform: none; }
+    }
+
+    /*
+      The label rides along with the dog, so it lives inside the wrap and divides the
+      room's scale back out — otherwise it would be set in 2.2x type.
+    */
+    .puppy-trick-label {
+      position: absolute;
+      left: 53%;
+      bottom: 86%;
+      z-index: 2;
+      transform: translate(-50%, 6px) scale(calc(1 / var(--puppy-scale, 1)));
+      transform-origin: center bottom;
+      white-space: nowrap;
+      padding: 0.42em 0.95em;
+      border-radius: 999px;
+      background: rgba(28, 22, 16, 0.9);
+      color: #f6ecd9;
+      font: 600 15px/1.2 ui-rounded, -apple-system, system-ui, sans-serif;
+      letter-spacing: 0.01em;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s var(--ease-out), transform 0.22s var(--ease-out);
+    }
+
+    .puppy-trick-label.puppy-trick-label--on {
+      opacity: 1;
+      transform: translate(-50%, -2px) scale(calc(1 / var(--puppy-scale, 1)));
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .puppy-wrap--trick .puppy-perform { animation: none; }
+    }
+
     .puppy-art {
       width: 100%;
       height: auto;
@@ -975,12 +1086,19 @@
       pointer-events: none;
     }
 
-    .puppy-wrap.puppy-wrap--pointer-hover .puppy-art--base {
+    .puppy-wrap.puppy-wrap--pointer-hover .puppy-art--base,
+    .puppy-wrap.puppy-wrap--bark .puppy-art--base {
       opacity: 0;
     }
 
-    .puppy-wrap.puppy-wrap--pointer-hover .puppy-art--hover {
+    .puppy-wrap.puppy-wrap--pointer-hover .puppy-art--hover,
+    .puppy-wrap.puppy-wrap--bark .puppy-art--hover {
       opacity: 1;
+    }
+
+    /* A bark is quicker than a hover fade. */
+    .puppy-wrap.puppy-wrap--bark .puppy-art {
+      transition-duration: 0.07s;
     }
 
     .table-wrap {
@@ -1574,23 +1692,26 @@
         ></button>
       </div>
       <div class="puppy-wrap" id="puppyWrap">
-        <img
-          class="puppy-art puppy-art--base"
-          src="https://static.wixstatic.com/media/0caac7_c6a14635b22749aaab30e3775581576e~mv2.png"
-          alt="Puppy"
-          width="500"
-          height="500"
-          decoding="async"
-        />
-        <img
-          class="puppy-art puppy-art--hover"
-          src="art/dog-mouth-open.png"
-          alt=""
-          width="500"
-          height="500"
-          decoding="async"
-          aria-hidden="true"
-        />
+        <div class="puppy-trick-label" id="puppyTrickLabel" role="status" aria-live="polite"></div>
+        <div class="puppy-perform" id="puppyPerform">
+          <img
+            class="puppy-art puppy-art--base"
+            src="https://static.wixstatic.com/media/0caac7_c6a14635b22749aaab30e3775581576e~mv2.png"
+            alt="Puppy"
+            width="500"
+            height="500"
+            decoding="async"
+          />
+          <img
+            class="puppy-art puppy-art--hover"
+            src="art/dog-mouth-open.png"
+            alt=""
+            width="500"
+            height="500"
+            decoding="async"
+            aria-hidden="true"
+          />
+        </div>
       </div>
       <button
         type="button"
@@ -3527,14 +3648,15 @@
         );
       }
 
-      function syncPuppyPointerHover(clientX, clientY) {
-        if (!puppyWrap) return;
+      function pointerOverPuppy(clientX, clientY) {
+        if (!puppyWrap) return false;
         const pr = puppyWrap.getBoundingClientRect();
         let over =
           clientX >= pr.left &&
           clientX <= pr.right &&
           clientY >= pr.top &&
           clientY <= pr.bottom;
+        /* The scaled dog overlaps the fairy door; the door wins. */
         if (over && sceneHotspotBtn) {
           const sr = sceneHotspotBtn.getBoundingClientRect();
           if (
@@ -3545,8 +3667,88 @@
           )
             over = false;
         }
-        puppyWrap.classList.toggle("puppy-wrap--pointer-hover", over);
+        return over;
       }
+
+      function syncPuppyPointerHover(clientX, clientY) {
+        if (!puppyWrap) return;
+        puppyWrap.classList.toggle(
+          "puppy-wrap--pointer-hover",
+          pointerOverPuppy(clientX, clientY)
+        );
+      }
+
+      /*
+        Tricks: tap the dog and he runs the next one. They cycle rather than shuffle,
+        so every tap is a trick you have not just seen.
+      */
+      const puppyTrickLabel = document.getElementById("puppyTrickLabel");
+      const PUPPY_TRICKS = [
+        { cls: "puppy-wrap--trick-sit", label: "Sit.", ms: 1600, praise: "Good boy." },
+        { cls: "puppy-wrap--trick-speak", label: "Speak!", ms: 1600, bark: true, praise: "Good boy." },
+        { cls: "puppy-wrap--trick-shake", label: "Shake.", ms: 1600, praise: "What a gentleman." },
+        { cls: "puppy-wrap--trick-rollover", label: "Roll over.", ms: 2200, praise: "Good boy." },
+        { cls: "puppy-wrap--trick-playdead", label: "Play dead.", ms: 2600, praise: "He's fine." },
+      ];
+      let puppyTrickIndex = -1;
+      let puppyTrickBusy = false;
+      let puppyTrickTimers = [];
+
+      function clearPuppyTrickTimers() {
+        puppyTrickTimers.forEach(function (t) { clearTimeout(t); });
+        puppyTrickTimers = [];
+      }
+      function laterPuppy(ms, fn) { puppyTrickTimers.push(setTimeout(fn, ms)); }
+
+      function showPuppyLabel(text) {
+        if (!puppyTrickLabel) return;
+        puppyTrickLabel.textContent = text;
+        puppyTrickLabel.classList.add("puppy-trick-label--on");
+      }
+      function hidePuppyLabel() {
+        if (!puppyTrickLabel) return;
+        puppyTrickLabel.classList.remove("puppy-trick-label--on");
+      }
+
+      function doPuppyTrick() {
+        if (!puppyWrap || puppyTrickBusy) return;
+        puppyTrickBusy = true;
+        clearPuppyTrickTimers();
+        puppyTrickIndex = (puppyTrickIndex + 1) % PUPPY_TRICKS.length;
+        const t = PUPPY_TRICKS[puppyTrickIndex];
+        showPuppyLabel(t.label);
+        puppyWrap.classList.add("puppy-wrap--trick", t.cls);
+        if (t.bark) {
+          laterPuppy(170, function () { puppyWrap.classList.add("puppy-wrap--bark"); });
+          laterPuppy(470, function () { puppyWrap.classList.remove("puppy-wrap--bark"); });
+          laterPuppy(760, function () { puppyWrap.classList.add("puppy-wrap--bark"); });
+          laterPuppy(1040, function () { puppyWrap.classList.remove("puppy-wrap--bark"); });
+        }
+        laterPuppy(t.ms, function () { showPuppyLabel(t.praise); });
+        laterPuppy(t.ms + 1500, function () {
+          puppyWrap.classList.remove("puppy-wrap--trick", t.cls, "puppy-wrap--bark");
+          hidePuppyLabel();
+          puppyTrickBusy = false;
+        });
+      }
+
+      function puppyTapAllowed(e) {
+        if (placeablePlacingMode || hitPlacingMode) return false;
+        if (document.getElementById("roomLayoutPanel")) return false;
+        if (
+          placeableVideoModal &&
+          placeableVideoModal.classList.contains("placeable-video-modal--open")
+        )
+          return false;
+        if (tvWrap && tvWrap.classList.contains("tv-wrap--playlist")) return false;
+        if (blocksTouchPan(e.target)) return false;
+        return pointerOverPuppy(e.clientX, e.clientY);
+      }
+
+      winEl.addEventListener("click", function (e) {
+        if (!puppyTapAllowed(e)) return;
+        doPuppyTrick();
+      });
 
       winEl.addEventListener(
         "pointermove",
