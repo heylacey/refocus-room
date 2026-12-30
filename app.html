@@ -2352,9 +2352,7 @@
     drawing+=many(106,i=>{const x=i*16-120+R(-6,6);return `<g opacity="${N(R(.25,.54)+j*.09)}">${stamp('fir',x,ridge(x)+12,R(.12,.33)+j*.084)}</g>`});
   }
   const river='M819 339C952 346 939 372 796 389C654 407 654 426 753 441C890 459 861 501 746 528C604 561 568 573 512 625H262C378 556 503 529 647 501C787 473 723 467 649 450C517 417 612 394 766 381C895 371 931 353 819 339Z';
-  drawing+=line(river,light,1.8,1,'url(#water)')+'<clipPath id="current"><path d="'+river+'"/></clipPath><g clip-path="url(#current)">'+
-    many(650,()=>{let x=R(290,948),y=R(339,602);return line(`M${N(x)} ${N(y)}q8 -1 ${N(R(2,55))} 0`,R()<.7?gold:light,N(R(.4,1.5)),N(R(.33,.8)))})+'</g>';
-
+  drawing+=line(river,light,1.8,1,'url(#water)');
   // Small copperplate flourishes, repeated as symbols in the static plate.
   const ornaments='<g id="lace">'+
     line('M0 0C12-48 73-64 77-32C80-9 48-14 57-30Q62-37 68-30M12-24Q56-65 27-77C8-84 9-61 21-64Q27-67 22-72M32-43Q64-60 82-80',gold,1.25)+
@@ -2368,12 +2366,9 @@
   // Follow both shores with filigree. Never grow stems out of the stream.
   const dry=body=>'<g clip-path="url(#meadow)">'+body+'</g>';
   drawing+='<clipPath id="meadow"><path clip-rule="evenodd" d="M-141 0H1581V720H-141Z '+river+'"/></clipPath>';
-  drawing+=dry(many(4,i=>group(0,3+i*3,1,line(river,mid,.63,.74)))+
-    many(6,j=>many(29,i=>{
-      const x=i*60-126+R(-16,16),y=411+33*j+15*Math.sin(x*.017+j*.53)+R(-10,10);
-      const curl=group(x,y,R(.32,.66),stamp('lace',0,0,1),R(-42,41),R(.33,.65));
-      return x>809 && y>374 ? '' : curl;
-    })));
+  drawing+=dry(many(4,i=>group(0,3+i*3,1,line(river,mid,.63,.74))));
+  // Independent seed keeps canopy details stable as the meadow changes.
+  seed=1482344562;
   // Paired tendrils frame the canopy and crescent.
   for(const [x,y,s,angle] of [[320,365,.97,23],[1105,370,1,5],[928,307,.88,8],[783,259,.71,-5],[476,159,.88,5],[681,122,.84,6],[956,159,.93,0],[1245,197,1,8],[165,165,1,12]]){
     drawing+=group(x,y,s,[-1,1].map(sign=>group(0,0,sign,stamp('lace',0,0,1)+stamp('lace',23,-34,.7,42)+stamp('frond',0,0,.48,6),0,1)).join('')+stamp('bloom',0,0,.125),angle);
@@ -2397,32 +2392,15 @@
     return group(x,y,sign*s,tree,0,s);
   }
   drawing+=oak(4,477,1.16,1)+oak(1443,479,1.19,-1)+oak(326,469,1.06,1)+oak(1126,464,1.11,-1);
-  // A hand-engraved border growing out of the meadow rather than a uniform repeat.
-  for(let i=0;i<55;i++){
-    const x=-124+i*31+R(-8,8),y=R(487,547);
-    if(x>433&&x<841)continue;
-    const foliage=stamp('fern',x,y,R(.44,1.32),R(-40,40))+stamp('sprig',x+5,y,R(.33,.74),R(-23,31));
-    if(x<841)drawing+=foliage;
-  }
-  for(let i=0;i<73;i++){
-    const x=-134+i*24+R(-5,5),y=R(580,618);
-    if(x>305&&x<621)continue;
-    const h=R(38,111),a=R(-30,30);
-    if(x>610&&x<850 && y-h<550-(x-648)*.27)continue;
-    const flower=group(x,y,1,line('M0 0Q-13 -36 0 -'+N(h),gold,1.25)+stamp('bloom',0,-h,R(.11,.32),a,light)+stamp('leaf',-5,-21,1.1,-53)+stamp('leaf',-4,-31,1,45),a);
-    if(x>811)continue;
-    drawing+=flower;
-    if(i%3===0)drawing+=stamp('plume',x,y,.4,a);
-    if(i%4===0)drawing+=stamp('vine',x,y-22,.33,a);
-  }
   // A spaced border, keeping the flowers below the animals and clear of the roots.
   const petiole=line('M0 0Q-3-16-20-19Q-19-2 0 0ZM0 0L-15-14',gold,1,.93,dark);
-  for(const [x,h,b,r] of [[829,51,6,9],[866,77,-5,13],[908,53,5,8],[946,84,-7,12],[985,61,4,9],[1025,91,-6,13],[1065,49,3,8],[1106,57,-4,10],[1150,86,6,12],[1197,60,-5,10],[1240,87,5,13],[1288,58,-4,9],[1338,84,4,13],[1382,55,-6,9],[1430,59,4,10],[1480,76,-5,12]]){
+  for(const [x,h,b,r] of [[-110,72,4,11],[-63,53,-4,9],[-18,88,4,12],[29,59,-4,9],[78,78,6,12],[127,49,-4,8],[173,89,-6,12],[216,55,5,9],[256,76,-4,11],[299,51,5,8],[673,29,4,7],[719,38,-3,7],[755,48,5,8],[789,69,-5,11],[829,51,6,9],[866,77,-5,13],[908,53,5,8],[946,84,-7,12],[985,61,4,9],[1025,91,-6,13],[1065,49,3,8],[1106,57,-4,10],[1150,86,6,12],[1197,60,-5,10],[1240,87,5,13],[1288,58,-4,9],[1338,84,4,13],[1382,55,-6,9],[1430,59,4,10],[1480,76,-5,12]]){
     drawing+=group(x,596,1,line('M0 0Q'+(-b)+' -29 '+b+' -'+h,gold,1.35)+
       group(-b*.3,-20,.82,petiole)+group(0,-32,-.7,petiole,0,.7)+
       stamp('bloom',b,-h,r/53,0,light));
   }
-  for(const [x,y,s] of [[847,473,.43],[897,449,.51],[921,492,.34],[1174,515,.46],[1256,466,.57],[1341,494,.49],[1500,453,.54]])drawing+=stamp('lace',x,y,s);
+  for(const [x,y,s] of [[-64,452,.42],[46,515,.39],[152,472,.48],[213,509,.36],[376,439,.43],[432,509,.38],[847,473,.43],[897,449,.51],[921,492,.34],[1174,515,.46],[1256,466,.57],[1341,494,.49],[1500,453,.54]])drawing+=stamp('lace',x,y,s);
+  seed=3130504242;
   drawing+=many(18,i=>branch(-100+i*99,36,R(74,124),R(.57,.94)));
   drawing+='<rect x="-145" width="1730" height="730" fill="url(#etch)" opacity=".62"/>';
   const deer=(stag)=>line('M-50-2L-43-40Q-65-69-38-82L5-80Q23-80 31-118L28-128L50-129L40-110Q37-81 31-59L20-43L22-2L16-2L10-43L1-3H-4L2-52Q-17-44-31-53L-42-37L-45-2ZM-27-51L-34-33L-24-3H-29L-41-34L-36-56M-49-72Q-63-73-66-88Q-54-87-47-79',light,1.65,1,'#825331')+
@@ -2451,22 +2429,15 @@
   function place(name,x,y,s,flip=1,front=''){
     figures.push([x,group(x,y-(feet[name]||0)*s,s*flip,fauna[name],0,s)+front]);
   }
-  function ground(name,x,y,s,flip,r){
-    const grass=(dx,h)=>stamp('sedge',x+dx,y+R(1,4),h,R(-24,24));
-    // Draw a continuing hillside instead of an isolated pedestal.
-    const slope=x<700?1:-1;
-    drawing+=dry(group(x,y,slope,
-      line('M-127 32Q-72 6 -34 2Q-7 -2 14 0T116 37',gold,1.16)+
-      many(25,i=>{const u=R(-91,84);return stamp('sedge',u,5+u*u*.0027,R(.18,.45),R(-42,42))}),0,1))+
-      [-1,1].map(d=>grass(d*r*.79,.93)+stamp('seedhead',x+d*r*.83,y,R(.5,.89),d*24)+stamp('lace',x+d*r*.73,y,.28,d*12)).join('');
-    const fringe=many(9,i=>grass((i-4)*r*.19,(i===0||i===8)?R(.42,.61):R(.16,.31)));
-    place(name,x,y,s,flip,fringe);
+  drawing+=dry(line('M35 479Q94 455 178 479M361 479Q451 435 528 470Q555 483 606 484M1376 509Q1439 479 1512 505',gold,1.4));
+  for(const [x,y] of [[65,470],[123,468],[437,456],[506,462],[579,482],[1401,500],[1473,496]]){
+    drawing+=stamp('seedhead',x,y,.46,-12)+stamp('sedge',x,y,.34);
   }
-  ground('fox',475,455,.21,1,39);
-  ground('fox',1439,493,.25,-1,43);
-  ground('rabbit',540,478,.144,1,25);
-  place('rabbit',561,479,.103,-1,stamp('sedge',562,481,.25));
-  ground('rabbit',96,467,.15,1,23);
+  place('fox',475,455,.21,1,stamp('sedge',481,456,.23));
+  place('fox',1439,493,.25,-1,stamp('sedge',1429,495,.25));
+  place('rabbit',540,475,.144,1,stamp('sedge',537,476,.21));
+  place('rabbit',561,481,.103,-1,stamp('sedge',562,482,.22));
+  place('rabbit',96,467,.15,1,stamp('sedge',90,468,.24));
   // One shared contour through both sets of hooves, with a lower shelf for the rabbit.
   drawing+=line('M838 496C922 487 968 465 1031 457Q1076 452 1110 462M1036 514Q1072 502 1139 506',gold,1.4);
   for(const [x,y,h] of [[904,482,.66],[934,475,.38],[989,464,.44],[1066,456,.53],[1125,506,.45],[1050,510,.36]]){
@@ -2501,8 +2472,9 @@
     plate.style.backgroundPosition=(-141-x)+'px '+(-y)+'px';
     const visible=figures.filter(([a])=>a>x-50&&a<x+w+50).map(p=>p[1]).join('');
     const stars=many(i===1?31:11,()=>group(R(x,x+w),R(65,516),1,'<g class="spark">'+dot(0,0,4,light,.19)+dot(0,0,1.35,'#ffe49e')+'</g>'));
-    const ripples=i===1?[[717,409],[675,425],[759,465],[805,485],[726,507],[648,522],[525,556],[445,578]].map(([a,b])=>group(a,b,1,'<g class="ripple">'+line('M-13 0Q-4-2 12 0M-5 4H16',light,1.2)+'</g>')).join(''):'';
-    plate.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" stroke-linejoin="round" stroke-linecap="round">${visible}${ripples}${stars}</svg>`;
+    const ripples=i===1?'<clipPath id="streamMask"><path d="'+river+'"/></clipPath><g clip-path="url(#streamMask)">'+
+      many(32,j=>'<g class="ripple" opacity="0">'+line('M-15 0Q-5 -1 14 0M-7 3H5',j%3?light:gold,1.55)+'</g>')+'</g>':'';
+    plate.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" stroke-linejoin="round" stroke-linecap="round">${ripples}${visible}${stars}</svg>`;
   });
   // Independent pauses keep the wildlife from moving in chorus.
   const gestures={
@@ -2512,9 +2484,36 @@
   const animals=[...document.querySelectorAll('.wallpaper svg g[class]')];
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let animations=[];
+  // Pair the cubic banks in travel order, starting at the wide foreground.
+  const [far,near]=river.slice(0,-1).split('H');
+  const points=s=>s.match(/-?[\d.]+/g).map(Number);
+  const left=[262,625,...points(near).slice(1)],right=[];
+  const opposite=points(far);
+  for(let i=opposite.length-2;i>=0;i-=2)right.push(opposite[i],opposite[i+1]);
+  function course(bank,z,axis){
+    const j=Math.min(3,Math.floor(z)),k=6*j+axis,t=z-j,u=1-t;
+    return u*u*u*bank[k]+3*u*u*t*bank[k+2]+3*u*t*t*bank[k+4]+t*t*t*bank[k+6];
+  }
+  function flow(el,index){
+    const lane=.13+.74*((index*.618034)%1),size=R(.68,1.18);
+    const frames=Array.from({length:97},(_,i)=>{
+      const p=i/96,z=4*p,scale=size*(1-.83*p);
+      const at=axis=>N((1-lane)*course(left,z,axis)+lane*course(right,z,axis));
+      return {transform:'translate('+at(0)+'px,'+at(1)+'px) scale('+scale+')',
+        opacity:Math.min(1,p*12,(1-p)*10)*(.67+.19*Math.sin(index+22*p))};
+    });
+    if(reduce.matches){
+      const still=frames[2+index*3];
+      el.style.transform=still.transform;el.style.opacity=still.opacity;
+      return;
+    }
+    const duration=R(26500,34000);
+    animations.push(el.animate(frames,{duration,iterations:Infinity,easing:'linear',delay:-duration*(index+R(0,.76))/32}));
+  }
   function animate(){
+    let rippleIndex=0;
     animations.forEach(a=>a.cancel());animations=[];
-    if(reduce.matches)return;
+    if(reduce.matches){animals.filter(el=>el.getAttribute("class")==="ripple").forEach(flow);return;}
     function play(el,frames,duration,delay=0,iterations=Infinity){
       const a=el.animate(frames,{duration,delay,iterations,easing:'ease-in-out'});
       animations.push(a);return a;
@@ -2525,7 +2524,7 @@
         play(el,[{opacity:.04,transform:'translate(0,0)'},{opacity:.95,transform:'translate(4px,-6px)'},{opacity:.04,transform:'translate(0,0)'}],R(3900,12600),-R(0,12000));continue;
       }
       if(key==='ripple'){
-        play(el,[{opacity:0,transform:'scaleX(.3)'},{opacity:.8,transform:'translateY(1px)'},{opacity:0,transform:'translateY(4px) scaleX(1.45)'}],R(2100,5400),-R(0,5000));continue;
+        flow(el,rippleIndex++);continue;
       }
       if(key==='flutter'){
         play(el,[{transform:'translate(0,0)'},{transform:'translate(19px,-22px) rotate(18deg)'},{transform:'translate(-14px,-12px) rotate(-14deg)'},{transform:'translate(0,0)'}],R(8500,16000),-R(0,9000));
