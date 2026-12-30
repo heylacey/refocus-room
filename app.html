@@ -2370,6 +2370,14 @@
   drawing+=line('M459 105Q591 154 742 124M890 124Q950 143 993 106',gold,1.4,.82);
   drawing+=many(24,i=>group(816,143,1,dot(0,-76,i%3?1:2,light),15*i));
   const leafInk=line('M0 0Q-12-12 1-29Q12-13 0 0ZM0 0L1-21',gold,1.25,1,dark);
+  // Fine leaves stitched along the existing moon garland.
+  for(const [a,b,c,d,e,f] of [[459,105,591,154,742,124],[890,124,950,143,993,106]]){
+    const count=e-a>200?15:6;
+    drawing+=many(count,i=>{
+      const t=(i+1)/(count+1),u=1-t,x=u*u*a+2*u*t*c+t*t*e,y=u*u*b+2*u*t*d+t*t*f;
+      return i%5===2?stamp('bloom',x,y,.105,0,light):group(x,y,.42,leafInk,i%2?125:48);
+    });
+  }
   function spray(x,y,angle,s,flip){
     const stem=line('M0 0C3-29 41-52 27-79C19-95-5-86-2-72C0-62 14-63 11-72M22-44Q51-42 56-64',gold,1.8);
     return group(x,y,s*flip,stem+group(7,-20,.81,leafInk,-36)+group(14,-32,.76,leafInk,73)+
@@ -2413,10 +2421,31 @@
     '<g class="neck">'+line('M14-49C47-65-7-89 24-102L42-105Q39-117 20-112C-24-99 35-69 8-60',light,1.7,1,'#c4ab79')+line('M37-109L74-104L38-103Z',gold,1,1,light)+dot(33,-109,2,dark)+'</g>';
   const squirrel='<g class="tuft">'+line('M-9-8C-67-3-62-80-30-72C-6-68-15-41-30-52Q-47-44-9-22Z',light,1.5,1,'#995e36')+line('M-22-17Q-57-36-38-63M-19-23Q-43-36-35-47',gold,1.6)+'</g>'+
     line('M-21 0Q-31-19 0-35L2-55L13-45L23-36L10-31L27-19L10-22L6-6L18 0Z',light,1.6,1,'#b47c43')+dot(12,-39,2,dark)+dot(26,-22,6,mid);
-  const butterfly='<g class="flutter"><g>'+[-1,1].map(s=>group(0,0,s,line('M0 0Q-33-34-24-5Q-23 2-12 3Q-25 17-10 18Q-3 16 0 0Z',light,1.8,1,'#ab6c3a')+dot(-17,-6,3,light)+line('M0 0Q-6-18-9-15',gold,1.5),0,1)).join('')+'</g></g>';
+  // Fine paired forewings, scalloped hindwings and a stationary thorax.
+  const halfWing=line('M0 3C-9-14-29-28-27-12Q-27-1-15 2C-26 8-16 22-8 16Q-1 13 0 3Z',light,1.9,1,'#a65e36')+
+    line('M-2 2L-23-14M-3 3L-21-5M-2 4L-13 12M-4 2L-16 2',dark,1.3)+
+    dot(-19,-10,3.4,light)+dot(-11,9,2.6,light)+dot(-23,-4,1.6,light);
+  const butterfly='<g>'+halfWing+group(0,0,-1,halfWing,0,1)+'</g>'+
+    line('M-1-4Q-4-16-10-15M1-4Q4-16 10-15',light,1.5)+
+    line('M0-6Q5-3 0 14Q-5-3 0-6Z',gold,1,1,dark)+dot(0,-5,2.6,light);
+  // Routes use wall coordinates, so flight distance is independent of wing size.
+  // First and last positions coincide with a flower or a resting point on a twig.
+  const paths=[
+    [0,.36,[[84,504],[58,461],[101,426],[137,449],[180,416],[203,457],[150,492],[115,478]]],
+    [1,.34,[[412,399],[369,359],[342,292],[303,319],[353,384],[413,420],[466,417],[432,429]]],
+    [1,.31,[[510,114],[583,87],[624,109],[693,76],[753,111],[685,160],[596,151],[554,113]]],
+    [1,.36,[[677,554],[575,526],[480,542],[558,495],[650,467],[742,430],[706,497],[723,522]]],
+    [1,.32,[[861,500],[892,460],[862,411],[941,388],[973,416],[914,440],[909,481]]],
+    [1,.36,[[1019,486],[1071,451],[1113,413],[1090,348],[1030,375],[996,420],[962,446],[976,483]]],
+    [2,.34,[[1235,493],[1286,456],[1346,472],[1390,425],[1348,392],[1273,415],[1227,445]]],
+    [2,.30,[[1334,497],[1397,484],[1427,440],[1463,393],[1504,470],[1465,515],[1380,503]]]
+  ];
   const figures=[];
   const fauna={stag:deer(true),fawn:deer(false),owl,heron,squirrel,butterfly};
   for(const name of ['rabbit','fox','cardinal'])fauna[name]=library.querySelector('#'+name).outerHTML.replace('id="'+name+'"','');
+  // Short strokes follow the curve of each haunch, inside the original silhouette.
+  fauna.fox+=many(5,i=>line('M'+(-6+i*5)+' 9q6 6 6 14',dark,1.7,.62));
+  fauna.rabbit+=many(5,i=>line('M'+(-48+i*5)+' 15q3 -7 8 -9',mid,1.9,.92));
   // All y coordinates refer to feet. Tuck the toes into the near layer.
   const feet={fox:71,rabbit:70,stag:-2,fawn:-2,cardinal:50,owl:8};
   function place(name,x,y,s,flip=1,front=''){
@@ -2452,8 +2481,9 @@
   perch('squirrel',1126,331,1082,302,.38,-1);
   perch('squirrel',323,397,279,373,.36,1);
   for(const p of [[326,338,388,316,.126,1],[411,159,511,161,.117,1],[1126,280,1028,247,.14,-1],[1126,417,1081,397,.117,-1],[1443,172,1345,141,.132,-1],[4,175,153,144,.128,1],[4,430,62,415,.121,1]])perch('cardinal',...p);
-  [[432,437],[633,123],[873,413],[1045,323],[347,361],[1228,455],[542,551],[130,462]].forEach(([x,y])=>place('butterfly',x,y,R(.18,.32)));
   const defs=document.getElementById('etching').textContent;
+  const stampBud=line('M0 0Q-7-24 1-56M-2-22Q-16-23-15-35Q-5-34-2-22M-1-32Q12-34 13-44Q2-43-1-32',gold,1.7)+
+    many(8,j=>group(1,-56,1,line('M0 0Q-6-12 0-13Q6-12 0 0Z',light,1.25,.94,mid),j*45))+dot(1,-56,3.5,light);
   const bounds=[[-141,-450,400,1800],[259,0,922,900],[1181,-450,400,1800]];
   // The planes share a single cached vector image at the same intrinsic scale.
   const picture=`<svg xmlns="http://www.w3.org/2000/svg" width="1722" height="730" viewBox="-141 0 1722 730"><defs>${defs}${sky}${ornaments}</defs><g stroke-linecap="round" stroke-linejoin="round">${drawing}</g></svg>`;
@@ -2467,7 +2497,11 @@
     const stars=many(i===1?31:11,()=>group(R(x,x+w),R(65,516),1,'<g class="spark">'+dot(0,0,4,light,.19)+dot(0,0,1.35,'#ffe49e')+'</g>'));
     const ripples=i===1?'<clipPath id="streamMask"><path d="'+river+'"/></clipPath><g clip-path="url(#streamMask)">'+
       many(32,j=>'<g class="ripple" opacity="0">'+line('M-15 0Q-5 -1 14 0M-7 3H5',j%3?light:gold,1.55)+'</g>')+'</g>':'';
-    plate.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" stroke-linejoin="round" stroke-linecap="round">${ripples}${visible}${stars}</svg>`;
+    const flights=paths.map(([plane,size,[[a,b]]],j)=>plane===i?
+      '<g class="flutter" data-route="'+j+'" transform="translate('+a+' '+b+') scale('+size+')">'+butterfly+'</g>':'').join('');
+    const buds=[[-3,589],[105,584],[193,588],[698,580],[808,588],[888,590],[965,590],[1087,578],[1129,578],[1261,590],[1361,591],[1456,589]]
+      .filter(([a])=>a>x&&a<x+w).map(([a,b])=>group(a,b,.56,'<g class="breeze">'+stampBud+'</g>')).join('');
+    plate.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" stroke-linejoin="round" stroke-linecap="round">${ripples}${visible}${buds}${stars}${flights}</svg>`;
   });
   // Independent pauses keep the wildlife from moving in chorus.
   const gestures={
@@ -2503,6 +2537,41 @@
     const duration=R(26500,34000);
     animations.push(el.animate(frames,{duration,iterations:Infinity,easing:'linear',delay:-duration*(index+R(0,.76))/32}));
   }
+  function fly(el,initial){
+    const index=Number(el.dataset.route),[,size,route]=paths[index];
+    const points=route.map(([x,y],i)=>i?[x+R(-6,6),y+R(-6,6)]:[x,y]);
+    const frames=[],wings=[],n=points.length,run=R(11500,18600),rest=R(2300,5900);
+    const phase=R(0,6.28),total=run+rest;
+    const curve=(a,b,c,d,t)=>b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));
+    for(let k=0;k<=n*16;k++){
+      const p=k/(n*16),u=n*p*p*(3-2*p),i=Math.floor(u),t=u-i;
+      const at=(j,axis)=>points[(j+n)%n][axis];
+      const pos=axis=>curve(at(i-1,axis),at(i,axis),at(i+1,axis),at(i+2,axis),t);
+      const lift=Math.sin(Math.PI*p),a=p*52+phase;
+      const x=pos(0)+lift*3*Math.sin(a*.7),y=pos(1)+lift*(4*Math.sin(a)+2*Math.sin(1.7*a));
+      const bank=lift*(24*Math.tanh((at(i+1,0)-at(i,0))/45)+12*Math.sin(a*.48));
+      frames.push({offset:p*run/total,transform:'translate('+N(x)+'px,'+N(y)+'px) rotate('+N(bank)+'deg) scale('+N(size*(1+lift*.12*Math.sin(a*.2)))+')'});
+    }
+    frames.push({...frames[0],offset:1});
+    // Short runs of wingbeats alternate with glides. Fold the wings on landing.
+    const beat=(ms,width)=>wings.push({offset:ms/total,transform:'scaleX('+width+')'});
+    beat(0,.5);
+    for(let ms=0;ms<run-800;){
+      ms+=R(95,155);beat(ms,1);
+      ms+=R(75,112);beat(ms,.19);
+      if(R()<.16){ms+=115;beat(ms,.84);ms+=R(180,355);beat(ms,.93)}
+    }
+    beat(run,.55);beat(run+rest*.42,.84);beat(total,.5);
+    const opts={duration:total,delay:initial?-total*(index+.25)/paths.length:0,easing:'linear',fill:'forwards'};
+    const flap=el.firstElementChild.animate(wings,opts),trip=el.animate(frames,opts);
+    animations.push(flap,trip);
+    trip.onfinish=()=>{
+      if(!animations.includes(trip))return;
+      animations=animations.filter(a=>a!==trip&&a!==flap);
+      trip.cancel();flap.cancel();
+      if(!reduce.matches)fly(el,false);
+    };
+  }
   function animate(){
     let rippleIndex=0;
     animations.forEach(a=>a.cancel());animations=[];
@@ -2519,9 +2588,10 @@
       if(key==='ripple'){
         flow(el,rippleIndex++);continue;
       }
-      if(key==='flutter'){
-        play(el,[{transform:'translate(0,0)'},{transform:'translate(19px,-22px) rotate(18deg)'},{transform:'translate(-14px,-12px) rotate(-14deg)'},{transform:'translate(0,0)'}],R(8500,16000),-R(0,9000));
-        play(el.firstElementChild,[{transform:'scaleX(1)'},{transform:'scaleX(.22)'},{transform:'scaleX(1)'}],R(540,970));continue;
+      if(key==='flutter'){fly(el,true);continue;}
+      if(key==='breeze'){
+        const tilt=R(2,5);
+        play(el,[0,tilt,-tilt*.55,tilt*.24,0].map(v=>({transform:'rotate('+v+'deg)'})),R(7100,13000),-R(0,6500));continue;
       }
       if(!gestures[key])continue;
       const [x,y,angle,duration]=gestures[key];
