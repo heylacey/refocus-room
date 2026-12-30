@@ -619,31 +619,17 @@
     }
 
     .tv-remote-btn {
-      position: absolute;
-      left: var(--remote-left);
-      bottom: var(--remote-bottom);
-      width: var(--remote-width);
-      height: var(--remote-height);
-      margin: 0;
-      padding: 0;
-      border: none;
-      border-radius: 8px;
-      background: transparent;
-      cursor: pointer;
-      pointer-events: auto;
-      touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
-      -webkit-appearance: none;
-      appearance: none;
-      box-sizing: border-box;
-      z-index: 2;
+      position:absolute; inset:0; z-index:12; pointer-events:auto;
+      padding:0; border:0; background:transparent; cursor:pointer;
+      touch-action:manipulation; -webkit-tap-highlight-color:transparent;
     }
-
-    .tv-remote-btn:focus-visible {
-      outline: 2px solid rgba(120, 200, 220, 0.95);
-      outline-offset: 3px;
+    .tv-on .tv-remote-btn {
+      inset:auto 5px 5px auto; width:26px; height:16px;
+      border-radius:5px; color:#fff6dc; background:#100f0dc9;
+      font:600 7px system-ui;
     }
-
+    .tv-on .tv-remote-btn::after { content:"CH ›"; }
+    .tv-remote-btn:focus-visible { outline:2px solid #ffdd94; outline-offset:-2px; }
 
     .back-wall-picture {
       position: absolute;
@@ -1753,7 +1739,8 @@
       <div class="wall-stack">
         <div class="tv-wrap tv-off" id="tvWrap">
           <div class="tv-stack">
-            <div class="tv-screen-overlay" id="tvScreenOverlay" aria-hidden="true">
+            <div class="tv-screen-overlay" id="tvScreenOverlay">
+              <button type="button" id="tvRemoteBtn" class="tv-remote-btn" aria-label="Turn on TV"></button>
               <video
                 class="tv-screen-video"
                 id="tvScreenVideo"
@@ -1812,74 +1799,6 @@
            The art (art/cat-royals.webp), its CSS (.cat-portrait*), the purr and
            the --cat-pic-* placement vars are all still here and dormant - put this
            button back and it hangs again, no other wiring needed. -->
-      <!-- Optional extra decor: Shift+P to move/resize; position saved in localStorage -->
-      <div class="room-placeable" id="roomPlaceable">
-        <img
-          src="https://static.wixstatic.com/media/0caac7_2e43656197854055baf1517e955a7de4~mv2.png"
-          alt=""
-          width="400"
-          height="400"
-          draggable="false"
-          decoding="async"
-        />
-      </div>
-      <div class="fairy-door-art" id="fairyDoorArt" aria-hidden="true">
-        <img
-          src="https://static.wixstatic.com/media/0caac7_ea59dc3d35bc44079c42b449d51857f7~mv2.png"
-          alt=""
-          width="400"
-          height="400"
-          decoding="async"
-          draggable="false"
-        />
-      </div>
-      <!-- Video URL: MP4/WebM or YouTube (set data-video-url on #roomPlaceableHotspot in markup if needed). -->
-      <button
-        type="button"
-        class="room-placeable-hit"
-        id="roomPlaceableHotspot"
-        aria-label="Open full screen video"
-        data-video-url=""
-      ></button>
-      <div class="back-wall-picture" id="backWallPicture">
-        <img
-          src="https://static.wixstatic.com/media/0caac7_dec5ceec54144c23a9524cd0f5b4aafd~mv2.png"
-          alt="Framed art on the wall"
-          width="480"
-          height="640"
-          decoding="async"
-        />
-        <button
-          type="button"
-          class="cross-hotspot"
-          id="crossHotspotBtn"
-          aria-label="Hear a Bible verse"
-        ></button>
-      </div>
-      <div
-        id="verseWhisperToast"
-        class="verse-box"
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        aria-hidden="true"
-      ></div>
-      <div class="table-wrap">
-        <img
-          class="table-art"
-          src="https://static.wixstatic.com/media/0caac7_2a9484cdf1be4ec5b3431980207bf1f0~mv2.png"
-          alt="Table"
-          width="800"
-          height="600"
-          decoding="async"
-        />
-        <button
-          type="button"
-          class="tv-remote-btn"
-          id="tvRemoteBtn"
-          aria-label="TV remote — change channel"
-        ></button>
-      </div>
       <div class="puppy-wrap" id="puppyWrap">
         <div class="puppy-trick-label" id="puppyTrickLabel" role="status" aria-live="polite"></div>
         <div class="puppy-perform" id="puppyPerform">
@@ -1896,14 +1815,6 @@
           </svg>
         </div>
       </div>
-      <button
-        type="button"
-        class="scene-hotspot"
-        id="sceneHotspotBtn"
-        aria-label="Fairy door — enter the next room"
-        data-next-page="https://heylacey.github.io/index.html#work"
-        data-href=""
-      ></button>
     </div>
   </div>
   <audio id="jukeAudio" preload="metadata"></audio>
@@ -4171,6 +4082,7 @@
       }
 
       function renderTv() {
+        tvRemoteBtn.setAttribute("aria-label", tvChannelIndex < 0 ? "Turn on TV" : tvChannelIndex === TV_CHANNELS.length - 1 ? "Turn off TV" : "Next TV channel");
         if (tvChannelIndex < 0) {
           if (tvOsd) tvOsd.classList.remove("tv-osd--show");
           stopTvScreenPlaylist();
