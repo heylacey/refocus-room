@@ -2246,10 +2246,10 @@
   <!-- woodland art --><template id="woodland"><svg> <g id="rabbit" fill="#cda56c">
   <circle cx="-63" cy="45" r="16" fill="#e0c68b"/>
   <path d="M-52 70C-85 36-45-14-13-16L7-42Q7-66 34-63Q51-61 61-42Q80-26 43-23L30-20Q50 2 30 23L27 58Q53 59 48 70H16L10 44L3 58Q23 58 17 71Z"/>
-  <path d="M22-48Q-24-69-25-107Q-2-112 27-54"/>
+  <path class="secondEar" d="M22-48Q-24-69-25-107Q-2-112 27-54"/>
   <g class="ear"><path d="M16-48Q-1-98 19-128Q39-113 28-50Z"/><path class="ink" d="M22-60Q14-88 19-112"/></g>
   <path class="ink" d="M-40 60Q-58 26-25 16Q6 12-6 52L-26 59H4M13 29L16 56M38-29Q49-33 58-32M5-10Q18-4 23-15"/>
-  <circle cx="42" cy="-46" r="5" fill="#0b202b"/>
+  <circle class="blink" cx="42" cy="-46" r="5" fill="#0b202b"/>
  </g>
  <g id="fox" fill="#bd804c">
   <path d="M-46 67Q-69 19-17-9L-16-35L-46-53L-35-54L-42-100L-9-79L13-83L39-112L35-65L58-51L45-53L68-39Q56-24 26-23Q57 9 32 60Q48 61 48 70Z"/>
@@ -2261,13 +2261,13 @@
   <path class="ink" d="M-73 24Q-65 53-27 61M-56 16Q-48 40-38 43"/></g>
  </g>
  <g id="cardinal">
-  <path class="stem" d="M-83 55Q12 39 89 63M5 34L-5 49M20 31L21 51"/>
-  <path fill="#ae4837" d="M-22 4L-104 73L-88 71L-87 76L11 20Z"/>
+  <path class="stem" d="M5 34L-5 49M20 31L21 51"/>
+  <path class="tailFan" fill="#ae4837" d="M-22 4L-104 73L-88 71L-87 76L11 20Z"/>
   <path fill="#c15540" d="M-56 30Q-33-6-13-18L-18-57L9-45L1-78Q33-66 46-38C69 23 22 67-19 32Z"/>
   <g class="bird"><path fill="#c15540" d="M-5-21L-12-87L10-69L8-94Q58-74 50-24Z"/>
   <path fill="#101d24" d="M17-54Q38-72 52-46L39-12Q12-24 17-54"/>
   <path fill="#e6a251" d="M40-50L74-39L43-31Z"/><circle fill="#efcb8a" cx="32" cy="-49" r="4"/></g>
-  <g class="wing"><path fill="#8c372a" stroke="#cd8a51" stroke-width="4" d="M14 1Q-15-30-67 39Q10 32 14 1Z"/><path class="stem" d="M-44 26L-9 5M-25 25L0 10"/></g>
+  <g class="wing"><g class="ruffle"><path fill="#8c372a" stroke="#cd8a51" stroke-width="4" d="M14 1Q-15-30-67 39Q10 32 14 1Z"/><path class="stem" d="M-44 26L-9 5M-25 25L0 10"/></g></g>
  </g>
 </svg></template><!-- end woodland art -->
   <!-- mural start -->
@@ -2404,21 +2404,26 @@
   for(const [x,y,s] of [[-64,452,.42],[46,515,.39],[152,472,.48],[213,509,.36],[376,439,.43],[432,509,.38],[847,473,.43],[897,449,.51],[921,492,.34],[1174,515,.46],[1256,466,.57],[1341,494,.49],[1500,453,.54]])drawing+=stamp('lace',x,y,s);
   seed=3858141478;
   drawing+='<rect x="-145" width="1730" height="730" fill="url(#etch)" opacity=".62"/>';
-  const deer=(stag)=>line('M-50-2L-43-40Q-65-69-38-82L5-80Q23-80 31-118L28-128L50-129L40-110Q37-81 31-59L20-43L22-2L16-2L10-43L1-3H-4L2-52Q-17-44-31-53L-42-37L-45-2ZM-27-51L-34-33L-24-3H-29L-41-34L-36-56M-49-72Q-63-73-66-88Q-54-87-47-79',light,1.65,1,'#825331')+
-    line('M-48-75Q-20-68 8-74M-45-55Q-38-70-22-64M4-54Q20-56 28-94M17-53Q30-67 31-85M31-73L36-106',light,1)+
+  const deer=(stag)=>line('M-50-2L-43-40Q-65-69-38-82L5-80Q37-82 31-59L20-43L22-2L16-2L10-43L1-3H-4L2-52Q-17-44-31-53L-42-37L-45-2ZM-27-51L-34-33L-24-3H-29L-41-34L-36-56M-49-72Q-63-73-66-88Q-54-87-47-79',light,1.65,1,'#825331')+
+    line('M-48-75Q-20-68 8-74M-45-55Q-38-70-22-64M4-54Q19-56 24-69',light,1)+
     many(13,i=>dot(-36+i*3.1,-67+4*Math.sin(i*2.4),stag?.7:1.9,light))+
-    '<g class="stagHead">'+line('M30-119L15-139Q27-140 35-131Q44-138 51-131L68-122L64-115L46-116L36-109',light,1.7,1,'#a76c39')+
+    '<g class="deerNeck">'+line('M5-80Q23-80 31-118L28-128L47-126L40-110Q37-81 31-59',light,1.65,1,'#825331')+
+    line('M22-69Q29-81 33-100',light,1)+
+    '<g class="stagHead">'+dot(37,-119,10,'#a76c39')+line('M30-119L15-139Q27-140 35-131Q44-138 51-131L68-122L64-115L46-116L36-109',light,1.7,1,'#a76c39')+
     dot(48,-126,2.4,dark)+dot(66,-121,2.7,dark)+
-    (stag?line('M35-131Q7-142 12-174M16-147Q-1-152-2-168M10-154Q-5-169 1-184M13-159Q25-164 23-182M42-132Q55-145 51-179M52-148Q67-158 63-171M50-156Q39-164 42-178',light,2.2):'')+'</g>';
+    (stag?line('M35-131Q7-142 12-174M16-147Q-1-152-2-168M10-154Q-5-169 1-184M13-159Q25-164 23-182M42-132Q55-145 51-179M52-148Q67-158 63-171M50-156Q39-164 42-178',light,2.2):'')+'</g></g>';
   const owl=line('M-25-7Q-36-39-18-51L16-50Q33-30 23-3L9 9L-14 8Z',gold,1.7,1,dark)+
     many(4,j=>many(4,i=>line(`M${i*8-16} ${-32+j*9}q4 8 8 0`,gold,1.2)))+
     line('M-20-39Q-12-12-33 11Q-36-25-20-39M21-39Q12-12 33 11Q36-25 21-39',gold,1.5,1,'#845a30')+
     '<g class="owlHead">'+line('M-24-45Q-27-56-31-78L-14-70Q0-76 14-70L31-78L25-44Q0-18-24-45Z',light,1.8,1,dark)+
-    [-12,12].map(x=>dot(x,-54,11,gold)+dot(x,-54,7,dark)+dot(x-2,-57,2,light)).join('')+line('M-4-47L0-38L4-47Z',light,1,1,light)+'</g>';
-  const heron=line('M-8 0L-5-24L-12-53M6 0L9-25L4-50',light,1.5)+
+    dot(-12,-54,11,gold)+dot(12,-54,11,gold)+'<g class="blink">'+[-12,12].map(x=>dot(x,-54,7,dark)+dot(x-2,-57,2,light)).join('')+'</g>'+line('M-4-47L0-38L4-47Z',light,1,1,light)+'</g>';
+  const heron='<g class="wader">'+
+    [-8,6].map(x=>'<ellipse class="wake" cx="0" cy="0" rx="15" ry="2.6" fill="none" stroke="'+light+'" stroke-width="1.4" transform="translate('+x+' 0)"/><path class="leg" fill="none" stroke="'+light+'" stroke-width="2.2" d="M'+x+' 0l-9 -24 9 -25"/>').join('')+'<g class="frontView" opacity="0">'+
+    line('M0-42C-23-42-18-74-5-73L-7-102Q-12-116 0-116Q12-116 7-102L5-73C18-74 23-42 0-42Z',light,1.5,1,'#b69a6d')+
+    line('M-4-107L0-90L4-107Z',gold,1,1,light)+dot(-5,-109,1.7,dark)+dot(5,-109,1.7,dark)+'</g><g class="torso">'+
     line('M-49-40Q-17-74 6-69Q27-73 22-50Q6-36-12-44Z',light,1.5,1,'#ac8758')+
     line('M-41-43Q-14-68 9-63Q-6-44-41-43M-30-46L-9-56M-18-47L2-58',dark,1.3)+
-    '<g class="neck">'+line('M14-49C47-65-7-89 24-102L42-105Q39-117 20-112C-24-99 35-69 8-60',light,1.7,1,'#c4ab79')+line('M37-109L74-104L38-103Z',gold,1,1,light)+dot(33,-109,2,dark)+'</g>';
+    '<g class="neck">'+line('M14-49C47-65-7-89 24-102L42-105Q39-117 20-112C-24-99 35-69 8-60',light,1.7,1,'#c4ab79')+line('M37-109L74-104L38-103Z',gold,1,1,light)+dot(33,-109,2,dark)+'</g></g></g>';
   const squirrel='<g class="tuft">'+line('M-9-8C-67-3-62-80-30-72C-6-68-15-41-30-52Q-47-44-9-22Z',light,1.5,1,'#995e36')+line('M-22-17Q-57-36-38-63M-19-23Q-43-36-35-47',gold,1.6)+'</g>'+
     line('M-21 0Q-31-19 0-35L2-55L13-45L23-36L10-31L27-19L10-22L6-6L18 0Z',light,1.6,1,'#b47c43')+dot(12,-39,2,dark)+dot(26,-22,6,mid);
   // Fine paired forewings, scalloped hindwings and a stationary thorax.
@@ -2469,12 +2474,18 @@
   place('stag',1031,457,.382,-1,stamp('sedge',1043,457,.24));
   place('fawn',964,470,.27,1,stamp('sedge',971,469,.22));
   // The one wading species stands in shallows with legs breaking the reflection.
-  place('heron',798,483,.351,-1,group(798,483,1,line('M-14 0Q0-2 14 0Q0 3-14 0M-7 4Q2 5 10 3',light,.84)));
+  place('heron',820,483,.351,-1);
   function perch(name,rootX,rootY,x,y,s,flip){
     const d=Math.sign(x-rootX),dx=Math.abs(x-rootX),dy=rootY-y;
     drawing+=group(x,y,d,line('M-'+dx+' '+dy+' Q-38 -3 0 0 Q44 4 44-21 Q43-34 33-27 Q29-22 36-20 M-23 0Q-13 8 20 1',gold,1.9)+
       stamp('sprig',22,1,.42,53)+stamp('leaf',29,-3,.63,28)+stamp('bloom',39,-23,.081,0,light),0,1);
-    place(name,x,y,s,flip);
+    if(name==='cardinal'&&[388,1028,1345,153].includes(x)){
+      // Both ledges stay on the static plate, including during a flight.
+      const tx=x===388?403:x===1028?1050:x+d*27,ty=y+29;
+      drawing+=line('M'+rootX+' '+(rootY+16)+'Q'+(tx-36*d)+' '+(ty-2)+' '+tx+' '+ty+'q'+(18*d)+' 2 '+(22*d)+' -5',gold,1.75);
+      const bird=group(0,-50*s,s*flip,fauna.cardinal,0,s);
+      figures.push([x,group(x,y,1,'<g class="hopper" data-dx="'+(tx-x)+'" data-dy="29">'+bird+'</g>')]);
+    }else place(name,x,y,s,flip);
   }
   perch('owl',323,277,366,252,.38,1);
   perch('owl',1443,436,1386,421,.36,1);
@@ -2505,8 +2516,8 @@
   });
   // Independent pauses keep the wildlife from moving in chorus.
   const gestures={
-    ear:[21,-47,-26,620],brush:[-22,57,9,2200],bird:[4,14,-22,810],wing:[8,15,-37,580],
-    stagHead:[34,-115,17,2900],neck:[13,-58,15,2350],owlHead:[0,-43,-18,1450],tuft:[-12,-10,16,1150]
+    ear:[21,-47,-26,620],secondEar:[17,-51,16,480],brush:[-22,57,10,2200],bird:[19,-28,-18,810],ruffle:[8,12,24,640],tailFan:[-8,13,14,940],
+    deerNeck:[21,-69,17,4300],stagHead:[37,-119,-23,2750],neck:[13,-58,15,2350],owlHead:[0,-43,-18,1450],tuft:[-12,-10,16,1150]
   };
   const animals=[...document.querySelectorAll('.wallpaper svg g[class]')];
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -2572,7 +2583,81 @@
       if(!reduce.matches)fly(el,false);
     };
   }
+  // Render each leg from a planted toe to the moving hip, bending the hock backward.
+  let walking=0;
+  function wade(el){
+    const torso=el.querySelector('.torso'),front=el.querySelector('.frontView'),legs=el.querySelectorAll('.leg'),rings=el.querySelectorAll('.wake');
+    const span=144,steps=8;
+    let start=performance.now()+R(800,2700),direction=1,pace=R(760,1050);
+    const smooth=t=>t*t*(3-2*t);
+    function tick(now){
+      if(now<start){walking=requestAnimationFrame(tick);return;}
+      const t=(now-start)/pace,step=Math.min(steps,Math.max(0,Math.floor(t)));
+      const u=t<0||step===steps?0:t-step,roll=smooth(u),lift=Math.sin(Math.PI*u)**2;
+      const origin=direction===1?0:span,dx=span/steps;
+      const center=origin+direction*dx*(step+roll),rise=3*lift;
+      // Turn only after both feet have settled. The hip follows the planted feet.
+      const turn=smooth(Math.min(1,Math.max(0,(t-steps-.45)/.86)));
+      const facing=direction*Math.cos(Math.PI*turn);
+      front.setAttribute('transform','translate('+N(center)+' 0)');
+      front.setAttribute('opacity',N(Math.sin(Math.PI*turn)**2));
+      torso.setAttribute('transform','translate('+N(center)+' '+N(-rise)+') scale('+N(facing)+' 1)');
+      for(let j=0;j<2;j++){
+        const moving=step%2===j&&step<steps;
+        const base=j?6:-8;
+        // Each foot skips a stride, with half steps at the ends.
+        const last=Math.max(0,step-(moving?1:0));
+        const next=moving?(step>=steps-2?steps:step+1):last;
+        const planted=step>=steps-1?steps:last;
+        const travel=moving?last+(next-last)*roll:planted;
+        const x=origin+direction*dx*travel+base,y=moving?-13*lift:0;
+        const hx=center+base,hy=-49-rise;
+        const reach=Math.hypot(hx-x,hy-y),bend=Math.sqrt(Math.max(0,27*27-reach*reach/4));
+        const kx=(hx+x)/2+facing*(hy-y)*bend/reach,ky=(hy+y)/2-facing*(hx-x)*bend/reach;
+        legs[j].setAttribute('d','M'+N(hx)+' '+N(hy)+'L'+N(kx)+' '+N(ky)+'L'+N(x)+' '+N(y)+'l'+N(7*facing)+' 0');
+        const age=step===steps?t-steps+(j?0:1):t-step;
+        const wave=moving?0:Math.min(1,Math.max(0,age));
+        rings[j].setAttribute('transform','translate('+N(x)+' 0) scale('+N(.48+wave)+' '+N(.6+wave)+')');
+        rings[j].setAttribute('opacity',moving?'0':N(.92-wave*.79));
+      }
+      if(turn===1){direction*=-1;pace=R(780,1150);start=now+R(6000,15000)}
+      walking=requestAnimationFrame(tick);
+    }
+    walking=requestAnimationFrame(tick);
+  }
+  function hop(el,first){
+    const dx=Number(el.dataset.dx),dy=Number(el.dataset.dy),wing=el.querySelector('.wing');
+    const wait=first?R(1100,16000):R(12000,29000),stay=R(4700,12400);
+    const flight=R(470,610),total=flight*2+stay,body=[],feathers=[];
+    for(const back of [false,true]){
+      for(let i=0;i<=24;i++){
+        const p=i/24,k=back?1-p:p,offset=((back?stay+flight:0)+p*flight)/total;
+        const lift=4*p*(1-p);
+        body.push({offset,transform:'translate('+N(k*dx)+'px,'+N(k*dy-lift*(back?24:18))+'px) rotate('+N((back?-1:1)*lift*8)+'deg)'});
+        feathers.push({offset,transform:'rotate('+N(lift*(52-43*Math.cos(6*Math.PI*p)))+'deg)'});
+      }
+    }
+    const options={duration:total,delay:wait,easing:'linear'};
+    const a=el.animate(body,options),b=wing.animate(feathers,options);
+    animations.push(a,b);
+    a.onfinish=()=>{
+      if(!animations.includes(a))return;
+      animations=animations.filter(v=>v!==a&&v!==b);
+      if(!reduce.matches)hop(el,false);
+    };
+  }
   function animate(){
+    if(walking)cancelAnimationFrame(walking);
+    for(const el of animals){
+      if(el.matches('.torso,.wake,.leg,.frontView')){
+        for(const attr of ['transform','opacity','d']){
+          const save='data-rest-'+attr;
+          if(!el.hasAttribute(save))el.setAttribute(save,el.getAttribute(attr)||'');
+          const value=el.getAttribute(save);
+          if(value)el.setAttribute(attr,value);else el.removeAttribute(attr);
+        }
+      }
+    }
     let rippleIndex=0;
     animations.forEach(a=>a.cancel());animations=[];
     if(reduce.matches){animals.filter(el=>el.getAttribute("class")==="ripple").forEach(flow);return;}
@@ -2582,6 +2667,14 @@
     }
     for(const el of animals){
       const key=el.getAttribute('class');
+      if(key==='wader'){wade(el);continue}
+      if(key==='hopper'){hop(el,true);continue}
+      if(key==='wing'||key==='blink'){
+        el.style.transformBox='fill-box';
+        el.style.transformOrigin=key==='blink'?'center':'91% 38%';
+        if(key==='blink')play(el,[{transform:'scaleY(1)'},{offset:.963,transform:'scaleY(1)'},{offset:.982,transform:'scaleY(.06)'},{transform:'scaleY(1)'}],R(5200,9600),-R(0,4800));
+        continue;
+      }
       if(key==='spark'){
         play(el,[{opacity:.04,transform:'translate(0,0)'},{opacity:.95,transform:'translate(4px,-6px)'},{opacity:.04,transform:'translate(0,0)'}],R(3900,12600),-R(0,12000));continue;
       }
@@ -2598,8 +2691,9 @@
       el.style.transformBox='fill-box';
       const b=el.getBBox();el.style.transformOrigin=(x-b.x)+'px '+(y-b.y)+'px';
       const move=initial=>{
-        const turn=angle*R(.64,1.17);
-        const a=play(el,[0,turn,turn*.85,0].map(v=>({transform:'rotate('+v+'deg)'})),duration*R(.7,1.3),initial?R(30,5700):R(3200,15500),1);
+        const turn=angle*R(.64,1.12)*(['deerNeck','stagHead','owlHead','bird','tuft'].includes(key)&&R()<.46?-1:1);
+        const sequence=key==='ruffle'||key==='tuft'?[0,turn,0,turn*.8,0,turn*.42,0]:[0,turn,turn*.85,0];
+        const a=play(el,sequence.map(v=>({transform:'rotate('+v+'deg)'})),duration*R(.7,1.3),initial?R(30,5700):R(3200,15500),1);
         a.onfinish=()=>{animations=animations.filter(v=>v!==a);if(!reduce.matches)move(false)};
       };
       move(true);
