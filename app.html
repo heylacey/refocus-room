@@ -2134,13 +2134,17 @@
     const photo=scene.querySelector('img'), canvas=scene.querySelector('canvas');
     const viewer=document.getElementById('coastView');
     const still=matchMedia('(prefers-reduced-motion: reduce)');
-    const inverse=new DOMMatrix(getComputedStyle(shore).transform).inverse();
+    // Overflow clips the scene onto the wall plane before perspective is applied.
+    const plane=new DOMMatrix(getComputedStyle(shore).transform);
+    plane.m13=plane.m31=plane.m34=0;
+    plane.m33=1;
+    const inverse=plane.inverse();
     const stage=document.getElementById('roomStage');
     function perspective(){
       const x=parseFloat(stage.style.getPropertyValue('--tx'))||0;
       const y=parseFloat(stage.style.getPropertyValue('--ty'))||0;
-      scene.style.transform=inverse+' translate('+(73-23*Math.tanh(x/210))+'px,'+
-        (-4-8*Math.tanh(y/250))+'px)';
+      scene.style.transform=inverse+' translate('+(97-23*Math.tanh(x/210))+'px,'+
+        (5-7*Math.tanh(y/250))+'px)';
     }
     new MutationObserver(perspective).observe(stage,{attributes:true,attributeFilter:['style']});
     perspective();
