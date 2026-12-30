@@ -4754,7 +4754,9 @@
         const w = window.innerWidth;
         const h = window.innerHeight;
         const nx = (clientX / w) * 2 - 1;
-        const ny = (clientY / h) * 2 - 1;
+        // Reach the ceiling before the host navigation intercepts pointer movement.
+        const topMargin = window === window.top ? 0 : Math.min(94, h * .23);
+        const ny = (clientY - h / 2) / (h / 2 - (clientY < h / 2 ? topMargin : 0));
         setLookFromNormalized(
           Math.max(-1, Math.min(1, nx)),
           Math.max(-1, Math.min(1, ny))
