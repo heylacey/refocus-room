@@ -2372,9 +2372,10 @@
   const moon=group(816,143,1,'<g class="moonTurn">'+
     many(36,i=>{
       // Each ray starts at its own local origin, three units beyond the rim.
-      const length=N((i%3?R(53,60):R(64,77))-51);
-      return group(0,0,1,group(0,-51,1,'<g class="moonRay">'+
-        line('M0 0V-'+length,gold,i%3?.65:1,.83)+'</g>'),10*i);
+      const major=i%3===0,length=N(major?R(18,21):R(6,8));
+      const tip=major?dot(0,-length-2,1.8,light):'';
+      return group(0,0,1,group(0,-51,1,'<g class="moonRay" data-length="'+length+'">'+
+        line('M0 0V-'+length,major?light:gold,major?1.35:.97,.95)+tip+'</g>'),10*i);
     })+
     '<circle r="48" fill="none" stroke="#cfac69"/>'+line('M15-41A43 43 0 1 0 42 11A37 37 0 0 1 15-41Z',light,1,1,'url(#lunarGold)')+
     many(52,()=>{const a=R(1.64,4.66),r=R(35,40);return dot(r*Math.cos(a),r*Math.sin(a),R(.4,1.3),mid)})+star(12,-8,9)+star(22,5,4)+'</g>');
@@ -2403,7 +2404,7 @@
   drawing+=dry(group(0,4,1,line(river,mid,.83,.74)));
   // A single garland runs between the inner trees and the moon.
   drawing+=line('M459 105Q591 154 742 124M890 124Q950 143 993 106',gold,1.4,.82);
-  drawing+=many(24,i=>group(816,143,1,dot(0,-76,i%3?1:2,light),15*i));
+  drawing+=many(12,i=>group(816,143,1,dot(0,-76,1,light),15+30*i));
   const leafInk=line('M0 0Q-12-12 1-29Q12-13 0 0ZM0 0L1-21',gold,1.25,1,dark);
   // Fine leaves stitched along the existing moon garland.
   for(const [a,b,c,d,e,f] of [[459,105,591,154,742,124],[890,124,950,143,993,106]]){
@@ -2739,10 +2740,17 @@
     for(const el of animals){
       const key=el.getAttribute('class');
       if(key==='moonRay'){
-        const period=R(4600,7900);
-        const frames=[.82,1.22,.82].map(s=>({transform:'scaleY('+s+')'}));
-        animations.push(el.animate(frames,{duration:period,delay:-R(0,period),
-          iterations:Infinity,easing:'ease-in-out'}));
+        // Animate the stroke and the round endpoint on a shared clock.
+        const length=Number(el.dataset.length),major=length>10;
+        const period=R(2900,4300);
+        const timing={duration:period,delay:-R(0,period),iterations:Infinity,easing:'ease-in-out'};
+        const reach=major?[10,29,10]:[3,11,3];
+        animations.push(el.firstElementChild.animate(reach.map(n=>({
+          transform:'scaleY('+(n/length)+')'
+        })),timing));
+        if(major)animations.push(el.lastElementChild.animate(reach.map(n=>({
+          transform:'translateY('+(length-n)+'px)'
+        })),timing));
         continue;
       }
       if(['petalTurn','moonTurn','meteor'].includes(key)){occasionally(el,key);continue}
