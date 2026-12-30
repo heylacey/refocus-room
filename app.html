@@ -2335,21 +2335,20 @@
   <g id="fern">${line('M0 0Q-7-55 10-61C33-71 33-43 20-48Q15-53 22-54',gold,1.2)}
   ${many(9,i=>line(`M${i*.35} ${-4-i*5} q${i%2?14:-14} 1 ${i%2?18:-18} -11 q${i%2?-13:13} -1 ${i%2?-18:18} 11`,mid,1,.92,gold))}</g>
   <g id="fir">${line('M0 0V-101',gold,1.6)}
-  ${many(12,i=>{let y=-101+i*7,b=4+i*1.55;return line(`M0 ${y}q-4 11 ${-b} 16l${b*.47} -2 -3 4 9 -5L0 ${y+8}L${b} ${y+18}l-3 -5 6 2Q4 ${y+10} 0 ${y}Z`,gold,.8,1,dark)})}</g>`;
+  ${line('M0-101L-15-69L-7-72L-23-43L-12-47L-29-13L0-23L29-13L12-47L23-43L7-72L15-69ZM0-98V-18M-14-45L0-57L14-45M-18-23L0-37L18-23',gold,1.75,1,dark)}</g>`;
   let drawing='<rect x="-150" y="-50" width="1750" height="825" fill="url(#linen)"/>';
-  drawing+=dot(817,130,370,'url(#glow)')+many(480,()=>dot(R(-120,1560),R(0,327),R(.3,1.25),light,R(.26,.95)))+
-    many(51,()=>star(R(-110,1550),R(14,322),R(2.4,6.7)));
+  drawing+=dot(817,130,370,'url(#glow)')+many(270,()=>dot(R(-120,1560),R(0,327),R(.3,1.25),light,R(.26,.95)))+
+    many(30,()=>star(R(-110,1550),R(14,322),R(2.4,6.7)));
   drawing+=group(816,143,1,
-    many(72,i=>group(0,0,1,line('M0 -51V-'+N(i%3?R(53,60):R(64,77)),gold,i%3?.65:1,.83),5*i))+
+    many(36,i=>group(0,0,1,line('M0 -51V-'+N(i%3?R(53,60):R(64,77)),gold,i%3?.65:1,.83),10*i))+
     '<circle r="48" fill="none" stroke="#cfac69"/>'+line('M15-41A43 43 0 1 0 42 11A37 37 0 0 1 15-41Z',light,1,1,'url(#gold)')+
     many(52,()=>{const a=R(1.64,4.66),r=R(35,40);return dot(r*Math.cos(a),r*Math.sin(a),R(.4,1.3),mid)})+star(12,-8,9)+star(22,5,4));
   // Striated hills recede into the night.
-  for(let j=0;j<4;j++){
-    const ridge=x=>272+j*37+32*Math.sin(x*.011+j*2)+13*Math.sin(.026*x+j)+27*Math.cos(.005*x)+7*Math.sin(x*.056+j);
+  for(const j of [0,1.6,3]){
+    const ridge=x=>272+j*37+32*Math.sin(x*.011+j*2)+13*Math.sin(.026*x+j)+27*Math.cos(.005*x);
     const edge=many(345,i=>{const x=i*5-140;return (i?'L':'M')+x+' '+N(ridge(x))});
-    drawing+=line(edge+'V720H-140Z',gold,1.05,.52+j*.11,['#182f36','#142b32','#102732','#0b202b'][j]);
-    drawing+=many(3,i=>group(0,4+i*3,1,line(edge,mid,.58,.65)));
-    drawing+=many(106,i=>{const x=i*16-120+R(-6,6);return `<g opacity="${N(R(.25,.54)+j*.09)}">${stamp('fir',x,ridge(x)+12,R(.12,.33)+j*.084)}</g>`});
+    drawing+=line(edge+'V720H-140Z',gold,1.05,.52+j*.11,j===0?'#182f36':j===3?'#0b202b':'#102732');
+    drawing+=many(44,i=>{const x=i*39-120+R(-9,9);if(x>777&&x<936&&ridge(x)>322)return "";return `<g opacity="${N(R(.25,.43)+j*.06)}">${stamp('fir',x,ridge(x)+2,R(.12,.33)+j*.084)}</g>`});
   }
   const river='M819 339C952 346 939 372 796 389C654 407 654 426 753 441C890 459 861 501 746 528C604 561 568 573 512 625H262C378 556 503 529 647 501C787 473 723 467 649 450C517 417 612 394 766 381C895 371 931 353 819 339Z';
   drawing+=line(river,light,1.8,1,'url(#water)');
@@ -2366,29 +2365,24 @@
   // Follow both shores with filigree. Never grow stems out of the stream.
   const dry=body=>'<g clip-path="url(#meadow)">'+body+'</g>';
   drawing+='<clipPath id="meadow"><path clip-rule="evenodd" d="M-141 0H1581V720H-141Z '+river+'"/></clipPath>';
-  drawing+=dry(many(4,i=>group(0,3+i*3,1,line(river,mid,.63,.74))));
-  // Independent seed keeps canopy details stable as the meadow changes.
-  seed=1482344562;
-  // Paired tendrils frame the canopy and crescent.
-  for(const [x,y,s,angle] of [[320,365,.97,23],[1105,370,1,5],[928,307,.88,8],[783,259,.71,-5],[476,159,.88,5],[681,122,.84,6],[956,159,.93,0],[1245,197,1,8],[165,165,1,12]]){
-    drawing+=group(x,y,s,[-1,1].map(sign=>group(0,0,sign,stamp('lace',0,0,1)+stamp('lace',23,-34,.7,42)+stamp('frond',0,0,.48,6),0,1)).join('')+stamp('bloom',0,0,.125),angle);
+  drawing+=dry(group(0,4,1,line(river,mid,.83,.74)));
+  // A single garland runs between the inner trees and the moon.
+  drawing+=line('M459 105Q591 154 742 124M890 124Q950 143 993 106',gold,1.4,.82);
+  drawing+=many(24,i=>group(816,143,1,dot(0,-76,i%3?1:2,light),15*i));
+  const leafInk=line('M0 0Q-12-12 1-29Q12-13 0 0ZM0 0L1-21',gold,1.25,1,dark);
+  function spray(x,y,angle,s,flip){
+    const stem=line('M0 0C3-29 41-52 27-79C19-95-5-86-2-72C0-62 14-63 11-72M22-44Q51-42 56-64',gold,1.8);
+    return group(x,y,s*flip,stem+group(7,-20,.81,leafInk,-36)+group(14,-32,.76,leafInk,73)+
+      group(28,-56,.68,leafInk,-37)+group(30,-68,.64,leafInk,35)+stamp('bloom',57,-68,.14,0,light),angle,s);
   }
-  drawing+=many(3,i=>line('M350 '+(90+i*4)+'Q600 '+(265+i*5)+' 749 '+(139+i*4)+'M889 '+(147+i*4)+'Q1000 '+(245+i*6)+' 1140 '+(105+i*4),gold,.9,.72));
-  drawing+=many(38,i=>{const a=i*.165;return group(816,143,1,dot(0,-80,i%2?1.15:1.8,light)+line('M0-84q6-16 13 1',gold,.85,.74),a*57.296)});
-  // Arching limbs, contour lines cut into the bark and curling botanical terminals.
-  const branch=(x,y,angle,scale)=>group(x,y,scale,
-    line('M0 0C17-47 71-85 101-54C116-39 103-21 91-30C82-36 89-46 95-42M28-40Q68-49 77-85M41-50Q46-95 26-102Q7-107 11-89Q17-81 22-91',gold,2)+
-    stamp('sprig',34,-43,.72,-43)+stamp('sprig',61,-58,.66,26)+stamp('frond',78,-65,.43,21)+
-    stamp('bloom',27,-103,.21,0,light)+stamp('bloom',94,-38,.14)+
-    many(8,i=>stamp('leaf',13+7*i,-25-7*i+i*i*.28,.74,i%2?100:-25)),angle);
   function oak(x,y,s,sign){
-    let tree=line('M-93 11Q-3-13-23-135Q-11-212-56-261Q-117-284-157-368Q-116-304-61-298Q-86-339-68-409Q-73-316-18-285Q1-338-12-415Q11-360 1-271Q70-308 72-398Q91-327 46-289Q113-298 154-350Q128-282 37-265Q-4-236 13-148Q10-35 51-8L102 12Q36 4 18-12L32 13L0-1L-41 15L-32-2Z',gold,2,1,dark);
-    tree+=many(11,i=>{const a=i*3-17;return line(`M${a*2} 1Q${a-7} -38 ${a} -122T${a-8} -237Q${a*4} -278 ${a>0?60:-68} -321`,gold,.95,.72)});
-    tree+=line('M-5-144C-30-181 4-228 2-185C-1-157-15-176-9-187M-17-100Q-10-69-16-41M20-5Q9-15 3-42M-36-9Q-13-31-22-73',light,1.5);
-    tree+=many(13,i=>{const a=(i-6)*.225;return branch(112*Math.sin(a),-274-79*Math.cos(a),a*55-40,R(.66,1.19))});
-    tree+=branch(0,-201,2,1.07)+branch(1,-164,142,.9)+branch(-10,-228,-115,1.03);
-    tree+=line('M3-198Q73-212 135-181Q187-160 206-217M-3-162Q-74-203-128-172Q-178-146-189-193',gold,3);
-    tree+=many(14,i=>{const a=i<7?1:-1,X=a*(61+(i%7)*17),Y=-196+(i%7)*3+(a<0?12:0);return group(X,Y,1,line('M0 0q6 23 -2 43t3 32',mid,.9)+many(6,k=>stamp('leaf',2*Math.cos(k),k*11+8,.69,k%2?140:-145))+stamp('bloom',0,82,.15),0,R(.34,1.2))});
+    // Branch tips are also the attachment points for the five sprays.
+    const trunk='M-80 10Q-12-9-19-137Q-11-217-56-261Q-118-280-135-334Q-104-294-56-284Q-82-323-68-369Q-65-305-15-277Q-1-331-8-386Q11-342 1-271Q64-311 62-367Q77-327 45-284Q98-294 131-333Q116-282 37-265Q-4-236 13-148Q10-35 51-8L86 10Q36 4 18-12L32 13L0-1L-41 15L-32-2Z';
+    let tree=line(trunk,gold,1.9,1,dark);
+    tree+=line('M-32 0Q-10-26-13-127T-58-271M-13 0Q-4-49-7-125Q-14-229-21-252Q-23-271-44-297M4-12Q0-75 3-136Q-1-234 20-265L43-295M22-8Q7-34 9-118M-1-219Q-10-271-5-313M-60-274Q-101-287-115-309M36-273Q82-283 106-303',gold,1.05,.8);
+    tree+=line('M-6-139C-22-169 4-198 3-167C2-151-7-151-6-163',light,1.25);
+    tree+=spray(-135,-334,-23,.74,1)+spray(-68,-369,-7,.79,1)+spray(-8,-386,6,.76,1)+spray(62,-367,8,.83,-1)+spray(131,-333,23,.75,-1);
+    tree+=spray(-21,-236,-62,.88,-1)+spray(17,-245,56,.8,1);
     return group(x,y,sign*s,tree,0,s);
   }
   drawing+=oak(4,477,1.16,1)+oak(1443,479,1.19,-1)+oak(326,469,1.06,1)+oak(1126,464,1.11,-1);
@@ -2400,8 +2394,7 @@
       stamp('bloom',b,-h,r/53,0,light));
   }
   for(const [x,y,s] of [[-64,452,.42],[46,515,.39],[152,472,.48],[213,509,.36],[376,439,.43],[432,509,.38],[847,473,.43],[897,449,.51],[921,492,.34],[1174,515,.46],[1256,466,.57],[1341,494,.49],[1500,453,.54]])drawing+=stamp('lace',x,y,s);
-  seed=3130504242;
-  drawing+=many(18,i=>branch(-100+i*99,36,R(74,124),R(.57,.94)));
+  seed=3858141478;
   drawing+='<rect x="-145" width="1730" height="730" fill="url(#etch)" opacity=".62"/>';
   const deer=(stag)=>line('M-50-2L-43-40Q-65-69-38-82L5-80Q23-80 31-118L28-128L50-129L40-110Q37-81 31-59L20-43L22-2L16-2L10-43L1-3H-4L2-52Q-17-44-31-53L-42-37L-45-2ZM-27-51L-34-33L-24-3H-29L-41-34L-36-56M-49-72Q-63-73-66-88Q-54-87-47-79',light,1.65,1,'#825331')+
     line('M-48-75Q-20-68 8-74M-45-55Q-38-70-22-64M4-54Q20-56 28-94M17-53Q30-67 31-85M31-73L36-106',light,1)+
@@ -2458,7 +2451,7 @@
   perch('owl',1443,436,1386,421,.36,1);
   perch('squirrel',1126,331,1082,302,.38,-1);
   perch('squirrel',323,397,279,373,.36,1);
-  for(const p of [[326,338,388,316,.126,1],[326,166,458,137,.117,1],[1126,280,1028,247,.14,-1],[1126,417,1081,397,.117,-1],[1443,172,1345,141,.132,-1],[4,175,153,144,.128,1],[4,430,62,415,.121,1]])perch('cardinal',...p);
+  for(const p of [[326,338,388,316,.126,1],[411,159,511,161,.117,1],[1126,280,1028,247,.14,-1],[1126,417,1081,397,.117,-1],[1443,172,1345,141,.132,-1],[4,175,153,144,.128,1],[4,430,62,415,.121,1]])perch('cardinal',...p);
   [[432,437],[633,123],[873,413],[1045,323],[347,361],[1228,455],[542,551],[130,462]].forEach(([x,y])=>place('butterfly',x,y,R(.18,.32)));
   const defs=document.getElementById('etching').textContent;
   const bounds=[[-141,-450,400,1800],[259,0,922,900],[1181,-450,400,1800]];
