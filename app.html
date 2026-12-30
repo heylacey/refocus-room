@@ -159,7 +159,11 @@
       overflow: hidden;
       background: #091b26;
       mix-blend-mode: multiply;
-      clip-path: polygon(0 0,100% 0,100% 720px,1181px 591px,259px 591px,0 712px);
+      /* Keep the composite full-stage. A polygon clip's backing edge at y=720
+         could leave a one-device-pixel seam at fractional pan positions. */
+      --wall-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900'%3E%3Cpath fill='white' d='M0 0H1440V720L1181 591H259L0 712Z'/%3E%3C/svg%3E");
+      -webkit-mask:var(--wall-shape) center/100% 100% no-repeat;
+      mask:var(--wall-shape) center/100% 100% no-repeat;
     }
     .wallpaper i {
       position: absolute;
@@ -353,7 +357,6 @@
       max-width: 100%;
       line-height: 0;
       flex-shrink: 0;
-      filter: drop-shadow(0 5px 16px rgba(0, 0, 0, 0.4));
       pointer-events: none;
       transform: translate(var(--tv-offset-x, 0px), var(--tv-offset-y, 0px))
         scale(var(--tv-scale, 1));
@@ -367,13 +370,16 @@
       line-height: 0;
     }
 
-    .tv-art {
-      width: 100%;
-      height: auto;
-      display: block;
-      pointer-events: none;
-      user-select: none;
-      -webkit-user-drag: none;
+    /* The bezel and screen share one set of bounds. No raster matte at the corners. */
+    .tv-stack { aspect-ratio: 3 / 2; }
+    .tv-stack::before {
+      content:"";
+      position:absolute;
+      inset:var(--tv-screen-inset-top) var(--tv-screen-inset-right)
+            var(--tv-screen-inset-bottom) var(--tv-screen-inset-left);
+      border-radius:3px;
+      background:#080808;
+      box-shadow:0 0 0 .75px #131211,0 1px 0 .75px #242221,0 5px 13px #0006;
     }
 
     .tv-screen-overlay {
@@ -390,8 +396,7 @@
     }
 
     .tv-wrap.tv-off .tv-screen-overlay {
-      background: #060504;
-      filter: brightness(0.35);
+      background: #020201;
     }
 
     .tv-wrap.tv-on .tv-screen-overlay {
@@ -614,9 +619,6 @@
       pointer-events: auto;
     }
 
-    .tv-wrap.tv-on .tv-screen-hit:not(:disabled):hover {
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-    }
 
     .tv-screen-hit .tv-channel-display {
       flex: 1;
@@ -710,9 +712,6 @@
       outline-offset: 3px;
     }
 
-    .tv-remote-btn:hover {
-      background: rgba(255, 255, 255, 0.04);
-    }
 
     .back-wall-picture {
       position: absolute;
@@ -1745,9 +1744,6 @@
       outline-offset: 2px;
     }
 
-    .scene-hotspot:hover {
-      background: rgba(255, 255, 255, 0.06);
-    }
 
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1846,14 +1842,6 @@
       <div class="wall-stack">
         <div class="tv-wrap tv-off" id="tvWrap">
           <div class="tv-stack">
-            <img
-              class="tv-art"
-              src="https://static.wixstatic.com/media/0caac7_519d4533ecfd4366b0407c4ba68a540d~mv2.png"
-              alt="Television"
-              width="600"
-              height="400"
-              decoding="async"
-            />
             <div class="tv-screen-overlay" id="tvScreenOverlay" aria-hidden="true">
               <video
                 class="tv-screen-video"
