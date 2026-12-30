@@ -2368,7 +2368,7 @@
   // Follow both shores with filigree. Never grow stems out of the stream.
   const dry=body=>'<g clip-path="url(#meadow)">'+body+'</g>';
   drawing+='<clipPath id="meadow"><path clip-rule="evenodd" d="M-141 0H1581V720H-141Z '+river+'"/></clipPath>';
-  drawing+=dry(many(13,i=>group(0,(i-6)*4,1,line(river,gold,i%4?.54:1,.51)))+
+  drawing+=dry(many(4,i=>group(0,3+i*3,1,line(river,mid,.63,.74)))+
     many(6,j=>many(29,i=>{
       const x=i*60-126+R(-16,16),y=411+33*j+15*Math.sin(x*.017+j*.53)+R(-10,10);
       return group(x,y,R(.32,.66),stamp('lace',0,0,1),R(-42,41),R(.33,.65));
@@ -2445,7 +2445,6 @@
     const slope=x<700?1:-1;
     drawing+=dry(group(x,y,slope,
       line('M-127 32Q-72 6 -34 2Q-7 -2 14 0T116 37',gold,1.16)+
-      many(5,i=>line('M-'+N(115-i*7)+' '+N(28+i*3)+'Q-43 '+N(i*3)+' 12 '+N(3+i*2)+'T102 '+N(34+i*6),gold,.63,.69))+
       many(25,i=>{const u=R(-91,84);return stamp('sedge',u,5+u*u*.0027,R(.18,.45),R(-42,42))}),0,1))+
       [-1,1].map(d=>grass(d*r*.79,.93)+stamp('seedhead',x+d*r*.83,y,R(.5,.89),d*24)+stamp('lace',x+d*r*.73,y,.28,d*12)).join('');
     const fringe=many(9,i=>grass((i-4)*r*.19,(i===0||i===8)?R(.42,.61):R(.16,.31)));
