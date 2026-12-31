@@ -1234,8 +1234,9 @@
       width:min(95vw,62dvh); max-height:none; max-width:none;
     }
     #albumPoster::backdrop {background:rgba(3,10,15,.87)}
-    #albumPoster img {width:100%; display:block}
-    #albumPoster canvas {position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+    #albumPoster img {width:100%; display:block;
+      clip-path:polygon(4.5% 5%,8% 5%,12.7% 1.4%,16% 3.6%,14% 5%,84.5% 5%,83% 4%,86% 1.8%,91% 5%,96% 5%,96% 7.6%,99% 9%,96% 11.7%,96% 90%,99% 92.4%,96% 94.5%,96% 95.5%,94% 95.5%,90% 98.5%,86% 96.3%,87% 95.5%,13% 95.5%,14% 96.3%,11% 98.3%,5% 95.5%,4.5% 95.5%,4.5% 95%,1% 93%,4.5% 90%,4.5% 11%,3% 11.3%,1% 9%,4.5% 7%)}
+    #albumPoster canvas {clip-path:inset(16.35% 5.1% 26.2% 5.1%);position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
     #albumPoster button {
       position:absolute; top:4%; right:5%; width:38px; height:38px;
       background:#102b2e; color:#fff3cd; border:1px solid #eac686;
@@ -2540,59 +2541,138 @@ lamp.addEventListener('click',e=>{
 
 </script>
   <dialog id="albumPoster" aria-label="The Daisy Files album poster">
-    <img data-src="room-assets/poster-3f419c9cabed.webp" width="1019" height="1543" style="height:auto" alt="Lacey Daisy singing in a meadow. The new album The Daisy Files, coming soon February 2027.">
-    <canvas width="1019" height="1543" aria-hidden="true"></canvas>
+    <img data-src="room-assets/meadow-aacacdd12872.webp" width="1020" height="1542" style="height:auto" alt="Lacey Daisy holding a microphone in a meadow. The new album The Daisy Files, coming soon February 2027.">
+    <canvas hidden width="1020" height="1542" aria-hidden="true"></canvas>
     <button type="button" aria-label="Close album poster">×</button>
   </dialog>
   <script>
   (() => {
     const dialog=document.getElementById('albumPoster'), photo=dialog.querySelector('img');
-    const ctx=dialog.querySelector('canvas').getContext('2d');
+    const canvas=dialog.querySelector('canvas');
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
-    // Flower heads in original poster coordinates, with stem lengths and soft edge masks.
-    const flowers=[
-      [117,672,27,95],[143,843,29,110],[89,909,27,75],[174,993,32,112],
-      [101,1095,35,105],[214,871,21,84],[279,900,18,65],
-      [702,791,26,92],[768,788,22,73],[868,810,22,105],[915,836,19,83],
-      [840,972,21,76],[888,1018,29,95],[771,1036,35,90],[894,1090,42,123]
-    ];
-    let frame=0, patches, last=0;
-    function prepare(){
-      return flowers.map(([x,y,r,h])=>{
-        const piece=document.createElement('canvas');
-        piece.width=piece.height=4*r;
-        const c=piece.getContext('2d');
-        c.drawImage(photo,2*r-x,2*r-y);
-        c.globalCompositeOperation='destination-in';
-        const mask=c.createRadialGradient(2*r,2*r,r*.8,2*r,2*r,r*1.86);
-        mask.addColorStop(0,'black'); mask.addColorStop(1,'transparent');
-        c.fillStyle=mask; c.fillRect(0,0,4*r,4*r);
-        return {piece,x,y,r,h};
-      });
+    // Shallow relief in original print coordinates. Only the photographic
+    // section gets a mesh. Pin the horizontal paper crease and torn edges.
+    const vertex=`#version 300 es
+    precision highp float;
+    uniform float time;
+    out vec2 uv;
+    out float sun;
+    float field(vec2 p,vec2 center,vec2 radii){
+      vec2 d=(p-center)/radii;
+      return 1.-smoothstep(.25,1.,dot(d,d));
     }
-    function breeze(ms){
-      if (!dialog.open || motion.matches) return;
-      frame=requestAnimationFrame(breeze);
-      if(ms-last<32)return;
-      last=ms;
-      for(const {piece,x,y,r,h} of patches)ctx.clearRect(x-3*r,y-3*r,6*r,6*r);
-      for(const {piece,x,y,r,h} of patches){
-        const t=ms*.001-x*.0022-y*.00035;
-        const tilt=.056*Math.sin(t*1.8)+.024*Math.sin(t*3.1+y*.019)+.016*Math.sin(t*.71);
-        ctx.save(); ctx.translate(x,y+h); ctx.rotate(tilt);
-        ctx.drawImage(piece,-2*r,-h-2*r); ctx.restore();
+    void main(){
+      int row=gl_VertexID/404;
+      // Duplicate the first and last vertices to separate consecutive rows.
+      int col=clamp(gl_VertexID%404-1,0,401);
+      vec2 p=vec2(50.,250.)+vec2(col/2,row+(col%2))*vec2(4.6,5.);
+      uv=p/vec2(1020.,1542.);
+      float t=time;
+      float breath=.5-.5*cos(1.41*t+.24*sin(.83*t)+.22*sin(.42*t));
+      float rib=field(p,vec2(550,617),vec2(150,217));
+      float shoulders=field(p,vec2(660,548),vec2(150,137))+
+                      field(p,vec2(419,562),vec2(80,63));
+      float head=field(p,vec2(508,413),vec2(181,168))*
+                 smoothstep(251.,312.,p.y)*smoothstep(422.,474.,p.x+.67*(457.-p.y));
+      float gust=t*1.81-p.x*.0048+.44*sin(.78*t);
+      float wind=sin(gust)+.32*sin(gust*1.84+.023*p.y)+.18*sin(t*4.2+p.x*.028);
+      float hair=field(p,vec2(654,366),vec2(56,109))+
+                 field(p,vec2(377,396),vec2(43,60))+
+                 field(p,vec2(487,628),vec2(21,60))+
+                 field(p,vec2(621,599),vec2(18,62));
+      // Depth along the edges of the figure and the bend of each knee.
+      float left=1.-smoothstep(157.+.12*(p.y-680.),200.+.12*(p.y-680.),p.x);
+      float right=smoothstep(786.+.46*(p.y-598.),827.+.46*(p.y-598.),p.x);
+      right=max(right,smoothstep(920.-.89*(p.y-876.),950.-.89*(p.y-876.),p.x)*smoothstep(860.,946.,p.y));
+      float grass=max(left,right)*smoothstep(460.,584.,p.y)*(1.-smoothstep(1095.,1140.,p.y));
+      float sway=wind*(2.8+3.7*smoothstep(530.,1100.,p.y))+.95*sin(3.2*t+.04*p.x+.051*p.y);
+      float still=smoothstep(0.,12.,abs(p.y-761.))*smoothstep(50.,85.,p.x)*(1.-smoothstep(943.,970.,p.x));
+      float z=breath*(6.5*rib+3.*shoulders+1.7*head);
+      vec2 axis=vec2(535.,733.);
+      vec2 q=axis+(p-axis)*(950./(950.-z));
+      q.y-=breath*(2.5*rib+3.6*shoulders+1.9*head);
+      q.x+=head*(1.4*sin(.89*t)+.4*sin(1.52*t))+.85*breath*shoulders;
+      q+=vec2(1.,-.23)*hair*wind*3.1+grass*vec2(sway,.8*sin(gust*1.6)+.04*sway*sway);
+      q=mix(p,q,still);
+      sun=still*(grass*.044+hair*.03+rib*.013)*sin(.97*t-p.x*.004);
+      gl_Position=vec4(q.x/510.-1.,1.-q.y/771.,0.,1.);
+    }`;
+    const fragment=`#version 300 es
+    precision highp float;
+    uniform sampler2D printImage;
+    in vec2 uv;
+    in float sun;
+    out vec4 color;
+    void main(){
+      vec4 ink=texture(printImage,uv);
+      color=vec4(ink.rgb*(1.+sun*vec3(1.,.78,.48)),ink.a);
+    }`;
+    function createScene(){
+      const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
+      if(!gl)return null;
+      const program=gl.createProgram();
+      for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+        const shader=gl.createShader(type);
+        gl.shaderSource(shader,source);
+        gl.compileShader(shader);
+        gl.attachShader(program,shader);
+        gl.deleteShader(shader);
       }
+      gl.linkProgram(program);
+      if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+        console.warn(gl.getProgramInfoLog(program));
+        gl.deleteProgram(program);
+        return null;
+      }
+      gl.useProgram(program);
+      const time=gl.getUniformLocation(program,'time');
+      const texture=gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D,texture);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,photo);
+      return {
+        draw(t){
+          gl.uniform1f(time,t);
+          gl.drawArrays(gl.TRIANGLE_STRIP,0,404*178);
+        },
+        release(){
+          gl.bindTexture(gl.TEXTURE_2D,null);
+          gl.deleteTexture(texture);
+          gl.useProgram(null);
+          gl.deleteProgram(program);
+        }
+      };
+    }
+    let frame,scene,last=0,elapsed=0;
+    function play(ms){
+      if(!last || ms-last>=40){
+        if(last)elapsed+=Math.min(100,ms-last)*.001;
+        last=ms;
+        scene.draw(elapsed);
+        canvas.hidden=false;
+      }
+      frame=requestAnimationFrame(play);
     }
     function sync(){
       cancelAnimationFrame(frame);
-      ctx.clearRect(0,0,1019,1543);
-      if(!dialog.open || motion.matches || !photo.naturalWidth)return;
-      patches ||= prepare();
-      frame=requestAnimationFrame(breeze);
+      last=0;
+      if(!dialog.open || document.hidden || motion.matches || !photo.naturalWidth){
+        canvas.hidden=true;
+        scene?.release();
+        scene=null;
+        return;
+      }
+      scene ||= createScene();
+      if(scene)frame=requestAnimationFrame(play);
     }
-    new MutationObserver(sync).observe(dialog,{attributes:true,attributeFilter:['open']});
+    new MutationObserver(sync).observe(dialog,{attributeFilter:['open']});
+    document.addEventListener('visibilitychange',sync);
     motion.addEventListener('change',sync);
     photo.addEventListener('load',sync);
+    canvas.addEventListener('webglcontextlost',e=>{
+      e.preventDefault();cancelAnimationFrame(frame);scene=null;canvas.hidden=true;
+    });
+    canvas.addEventListener('webglcontextrestored',sync);
     dialog.addEventListener('click',e=>{if(e.target!==photo)dialog.close()});
   })();
   </script>
