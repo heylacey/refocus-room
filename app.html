@@ -1215,6 +1215,19 @@
       background:transparent; border:none; border-radius:38% 38% 25% 25%;
       cursor:zoom-in; pointer-events:auto; z-index:4; touch-action:manipulation;
     }
+    #tableRemote,.pillow {
+      position:absolute; padding:0; border:none; background:transparent;
+      pointer-events:auto; cursor:pointer; touch-action:manipulation;
+      -webkit-tap-highlight-color:transparent;
+    }
+    #tableRemote {
+      left:867px; top:559px; width:26px; height:39px;
+      transform:rotate(31deg); border-radius:36%; z-index:4;
+    }
+    .pillow {border-radius:20%; z-index:1}
+    .pillow.fox {left:24%;top:30%;width:26%;height:18%;transform:rotate(-6deg)}
+    .pillow.coast {left:50%;top:35.8%;width:26%;height:13.5%;transform:rotate(14deg)}
+    #tableRemote:focus-visible,.pillow:focus-visible,
     #phones:focus-visible {outline:2px solid #ffe596}
     #albumPoster {
       background:transparent; border:none; padding:0; overflow:visible; margin:auto;
@@ -2002,17 +2015,23 @@
       </div>
       <button type="button" class="floor-lamp" aria-label="Green reading lamp" aria-pressed="false"><img src="room-assets/floorlamp-42a2824f9377.webp" alt=""><span class="green-glass"></span><span class="post"></span></button>
       <div class="book-trough"><img src="room-assets/books-46c6bbf82bab.webp" alt="Carved daisy bookshelf holding the Holy Bible, nine Fruits of the Spirit volumes and The Daisy Files"></div>
-      <div class="reading-chair"><img src="room-assets/chair-734a116f37e4.webp" alt="Embroidered wingback chair with fox, rabbit and lighthouse pillows"></div>
+      <div class="reading-chair"><img src="room-assets/chair-734a116f37e4.webp" alt="Embroidered wingback chair with fox, rabbit and lighthouse pillows">
+        <button type="button" class="pillow fox" aria-label="Fluff the fox and rabbit pillow"></button>
+        <button type="button" class="pillow coast" aria-label="Fluff the lighthouse pillow"></button>
+      </div>
       <button class="basket" type="button" aria-label="Show tabletop" aria-pressed="false">
         <img class="cushion" src="room-assets/ottoman-e7838547c2d1.webp" alt="">
         <img class="tray" src="room-assets/headphones-8b231b0afbb6.webp" alt="">
       </button>
+      <button id="tableRemote" type="button" aria-label="TV power" aria-pressed="false" hidden></button>
       <button id="phones" type="button" aria-label="View The Daisy Files album poster" aria-haspopup="dialog" hidden></button>
       <div class="footrest"><img src="room-assets/stool-8c37534ca084.webp" alt="Cherry red footstool"></div>
       <script>
         (() => {
           const basket=document.querySelector('.basket');
           const phones=document.getElementById('phones');
+          const remote=document.getElementById('tableRemote');
+          remote.addEventListener('pointerdown',e=>e.stopPropagation());
           phones.addEventListener('pointerdown',e=>e.stopPropagation());
           phones.addEventListener('click',e=>{
             e.stopPropagation();
@@ -2024,9 +2043,95 @@
           basket.addEventListener('click',event=>{
             event.stopPropagation();
             const tray=basket.getAttribute('aria-pressed')==='false';
-            phones.hidden=!tray;
+            remote.hidden=phones.hidden=!tray;
             basket.setAttribute('aria-pressed',String(tray));
             basket.setAttribute('aria-label',tray?'Show cushion':'Show tabletop');
+          });
+        })();
+        (() => {
+          const chair=document.querySelector('.reading-chair');
+          const photo=chair.querySelector('img');
+          // Outlines in chair artwork coordinates. Keep the front cushion and arm
+          // in front even when the cushion behind them springs upward.
+          const fox='M250 454 Q255 420 292 427 Q428 470 545 402 Q595 383 586 437 Q559 534 575 640 L539 695 Q416 694 284 722 Q250 729 264 692 Q289 614 250 454Z';
+          const coast='M586 507 Q596 470 630 486 Q752 541 840 508 Q877 505 857 545 Q814 610 804 693 L710 741 Q619 710 519 701 Q495 697 512 665 Q565 589 586 507Z';
+          const arm='M658 810 Q692 645 910 612 L910 810Z';
+          const pillows=[
+            {shape:fox,front:coast,x:206,y:310,w:440,h:440,base:711,tilt:-1},
+            {shape:coast,front:arm,x:458,y:400,w:460,h:380,base:724,tilt:1}
+          ];
+          const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+          let busy=false;
+          function fluff(p){
+            if(busy || !photo.naturalWidth)return;
+            busy=true;
+            const {x,y,w,h,shape,front,base,tilt}=p;
+            const layer=document.createElement('canvas');
+            layer.width=w;layer.height=h;
+            layer.style.cssText='position:absolute;pointer-events:none;filter:brightness(.88) saturate(.9);left:'+x/1089*100+'%;top:'+y/1445*100+'%;width:'+w/1089*100+'%;height:'+h/1445*100+'%';
+            const c=layer.getContext('2d');
+            c.translate(-x,-y);
+            const mask=new Path2D(front);
+            mask.rect(x,y,w,h);
+            c.clip(mask,'evenodd');
+            const outline=new Path2D(shape);
+            // Cache just the selected pillow for the duration of this gesture.
+            const cut=document.createElement('canvas');
+            cut.width=w;cut.height=h;
+            const g=cut.getContext('2d');
+            g.translate(-x,-y);
+            g.clip(outline);
+            g.drawImage(photo,0,0,1089,1445);
+            chair.append(layer);
+            // Press down, release, float, land, rebound and settle.
+            const poses=[
+              [0,0,1,1,0],[135,0,1.045,.91,-.022],[335,-49,1.015,1.075,.067],
+              [440,-54,1.05,1.04,.039],[630,0,1.065,.925,-.027],
+              [770,-8,1.012,1.034,.014],[895,0,1.02,.984,-.004],[1030,0,1,1,0]
+            ];
+            const start=performance.now();
+            function draw(now){
+              const t=now-start;
+              const i=poses.findIndex(a=>a[0]>t);
+              if(i<=0){layer.remove();busy=false;return}
+              const a=poses[i-1],b=poses[i];
+              const u=(t-a[0])/(b[0]-a[0]),ease=u*u*(3-2*u);
+              const [,lift,sx,sy,angle]=a.map((v,k)=>v+(b[k]-v)*ease);
+              const mid=x+w/2;
+              c.clearRect(x,y,w,h);
+              c.save();
+              c.clip(outline);
+              // Fill the exposed seam with upholstery from the seat and back.
+              const seam=base-94;
+              c.drawImage(photo,400*photo.naturalWidth/1089,160*photo.naturalHeight/1445,
+                320*photo.naturalWidth/1089,230*photo.naturalHeight/1445,x,y,w,seam-y);
+              c.drawImage(photo,186*photo.naturalWidth/1089,748*photo.naturalHeight/1445,
+                419*photo.naturalWidth/1089,80*photo.naturalHeight/1445,x,seam,w,y+h-seam);
+              c.fillStyle='rgba(47,22,9,.28)';
+              c.fillRect(x,y,w,h);
+              c.restore();
+              c.save();
+              c.translate(mid+tilt*lift*.14,base+lift);
+              c.rotate(tilt*angle);
+              c.scale(sx,sy);
+              c.translate(-mid,-base);
+              c.shadowColor='rgba(45,20,5,.48)';
+              c.shadowBlur=7-lift*.22;
+              c.shadowOffsetY=4-lift*.28;
+              c.drawImage(cut,x,y);
+              c.restore();
+              requestAnimationFrame(draw);
+            }
+            requestAnimationFrame(draw);
+          }
+          chair.querySelectorAll('button').forEach((button,i)=>{
+            button.addEventListener('pointerdown',e=>e.stopPropagation());
+            button.addEventListener('click',e=>{
+              e.stopPropagation();
+              if(reduced.matches){
+                button.animate([{background:'transparent'},{background:'#fff6ce55'},{background:'transparent'}],340);
+              }else fluff(pillows[i]);
+            });
           });
         })();
       </script>
@@ -4748,7 +4853,15 @@ lamp.addEventListener('click',e=>{
         }
       }
 
+      const tableRemote=document.getElementById('tableRemote');
+      tableRemote.addEventListener('click',e=>{
+        e.stopPropagation();
+        hideHint();
+        tvChannelIndex=tvChannelIndex<0?0:-1;
+        renderTv();
+      });
       function renderTv() {
+        tableRemote.setAttribute('aria-pressed',String(tvChannelIndex>=0));
         tvRemoteBtn.setAttribute("aria-label", tvChannelIndex < 0 ? "Turn on TV" : tvChannelIndex === TV_CHANNELS.length - 1 ? "Turn off TV" : "Next TV channel");
         if (tvChannelIndex < 0) {
           if (tvOsd) tvOsd.classList.remove("tv-osd--show");
