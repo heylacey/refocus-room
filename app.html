@@ -1268,9 +1268,24 @@
       left:10%; top:-14%; z-index:-1;
       background:radial-gradient(circle,#ffe9a95e,rgba(255,205,108,.13) 32%,transparent 70%);
     }
-    .book-trough { left:1146px; top:627px; width:177px; }
-    .book-trough::before { inset:77% -6% -5%; transform:rotate(3deg); }
-    .book-trough img { filter:brightness(.87) saturate(.86) drop-shadow(0 2px 1px #24140766); }
+    .book-trough {
+      left:1108px; top:631px; width:168px; z-index:3;
+      transform-origin:50% 92%;
+      transform:perspective(740px) rotateY(22deg) skewY(5deg);
+    }
+    .book-trough::before {
+      inset:74% -7% -4% -8%;
+      background:radial-gradient(ellipse closest-side,#2a1405a6,transparent);
+      transform:skewX(-28deg);
+    }
+    .book-trough::after {
+      content:""; position:absolute; inset:0; z-index:-1;
+      background:
+        radial-gradient(ellipse 7% 2.2% at 6.8% 88%,#210e03e8,transparent),
+        radial-gradient(ellipse 7% 2.2% at 87.5% 95.3%,#210e03ed,transparent),
+        radial-gradient(ellipse 6% 2% at 94.4% 87.5%,#210e03db,transparent);
+    }
+    .book-trough img { filter:brightness(.84) saturate(.82); }
     .reading-chair { left:903px; top:371px; width:270px; }
     .footrest { left:884px; top:642px; width:159px; z-index:4; }
     .reading-chair img,.footrest img,.basket img {
