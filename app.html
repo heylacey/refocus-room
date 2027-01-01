@@ -3138,6 +3138,8 @@ lamp.addEventListener('click',e=>{
   // Short strokes follow the curve of each haunch, inside the original silhouette.
   fauna.fox+=many(5,i=>line('M'+(-6+i*5)+' 9q6 6 6 14',dark,1.7,.62));
   fauna.rabbit+=many(5,i=>line('M'+(-48+i*5)+' 15q3 -7 8 -9',mid,1.9,.92));
+  const interactive=(name,art)=>'<g data-animal="'+name+'"><g>'+art+'</g></g>';
+  for(const name of Object.keys(fauna))fauna[name]=interactive(name,fauna[name]);
   // All y coordinates refer to feet. Tuck the toes into the near layer.
   const feet={fox:71,rabbit:70,stag:-2,fawn:-2,cardinal:50,owl:8};
   function place(name,x,y,s,flip=1,front=''){
@@ -3202,7 +3204,7 @@ lamp.addEventListener('click',e=>{
     const ripples=i===1?'<clipPath id="streamMask"><path d="'+river+'"/></clipPath><g clip-path="url(#streamMask)">'+
       many(32,j=>'<g class="ripple" opacity="0">'+line('M-15 0Q-5 -1 14 0M-7 3H5',j%3?light:gold,1.55)+'</g>')+'</g>':'';
     const flights=paths.map(([plane,size,[[a,b]]],j)=>plane===i?
-      '<g class="flutter" data-route="'+j+'" transform="translate('+a+' '+b+') scale('+size+')">'+butterfly+'</g>':'').join('');
+      '<g class="flutter" data-route="'+j+'" transform="translate('+a+' '+b+') scale('+size+')">'+interactive('butterfly',butterfly)+'</g>':'').join('');
     const buds=[[-3,589],[105,584],[193,588],[698,580],[808,588],[888,590],[965,590],[1087,578],[1129,578],[1261,590],[1361,591],[1456,589]]
       .filter(([a])=>a>x&&a<x+w).map(([a,b])=>group(a,b,.56,'<g class="breeze">'+stampBud+'</g>')).join('');
     const symbols='<defs><g id="petals'+i+'" fill="'+light+'">'+flower.slice(0,center)+'</g><g id="seeds'+i+'">'+flower.slice(center)+'</g>'+(i===1?lunarGold:'')+'</defs>';
@@ -3217,6 +3219,52 @@ lamp.addEventListener('click',e=>{
   };
   const animals=[...document.querySelectorAll('.wallpaper svg g[class]')];
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  // A separate transform keeps each response independent of the mural's idle motions.
+  // Each beat gives the tilt in degrees and the lift as a percentage of body height.
+  const dances={
+    rabbit:   [[0,-7],[-9,54],[6,0],[10,35],[0,-4]],
+    fox:      [[-14,0],[12,15],[-10,0],[9,12],[-4,0]],
+    stag:     [[-5,0],[0,-10],[6,0],[0,-6]],
+    fawn:     [[7,-5],[-8,22],[5,0],[-4,10]],
+    owl:      [[-17,0],[14,0],[0,-12],[0,9]],
+    squirrel: [[13,-6],[-14,35],[9,0],[-8,19],[4,0]],
+    cardinal: [[-9,-6],[12,43],[-6,0],[7,22]],
+    heron:    [[-6,0],[4,-9],[-4,0],[3,-6]],
+    butterfly:[[-23,36],[19,80],[-15,54],[12,28]]
+  };
+  const targets=[...document.querySelectorAll('.wallpaper [data-animal]')];
+  const boxes=targets.map(t=>t.firstElementChild.getBBox());
+  for(const [index,target] of targets.entries()){
+    const kind=target.dataset.animal, body=target.firstElementChild;
+    const hit=document.createElementNS(target.namespaceURI,'rect');
+    const box=boxes[index];
+    const pad=kind==='rabbit'?0.12:0.23;
+    hit.setAttribute('x',box.x-pad*box.width);
+    hit.setAttribute('y',box.y-pad*box.height);
+    hit.setAttribute('width',box.width*(1+2*pad));
+    hit.setAttribute('height',box.height*(1+2*pad));
+    hit.setAttribute('fill','transparent');
+    hit.style.pointerEvents='all';
+    hit.style.cursor='pointer';
+    target.prepend(hit);
+    body.style.transformBox='fill-box';
+    body.style.transformOrigin='center bottom';
+    let start, response;
+    target.addEventListener('pointerdown',e=>{
+      start=[e.clientX,e.clientY];
+      if(e.pointerType==='mouse')target.setPointerCapture(e.pointerId);
+    });
+    target.addEventListener('click',e=>{
+      if(start && Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)return;
+      response?.cancel();
+      const frames=reduce.matches?[{opacity:1},{opacity:.55},{opacity:1}]:
+        [[0,0],...dances[kind],[0,0]].map(([angle,lift])=>({
+          transform:'translateY('+(-Math.max(lift,0))+'%) rotate('+angle+'deg) scaleY('+(1+Math.min(lift,0)/100)+')',
+          easing:'ease-in-out'
+        }));
+      response=body.animate(frames,{duration:reduce.matches?320:kind==='stag'||kind==='heron'?1150:850});
+    });
+  }
   let animations=[];
   // Pair the cubic banks in travel order, starting at the wide foreground.
   const [far,near]=river.slice(0,-1).split('H');
@@ -3283,6 +3331,7 @@ lamp.addEventListener('click',e=>{
   let walking=0, resumeWalk;
   function wade(el){
     const torso=el.querySelector('.torso'),front=el.querySelector('.frontView'),legs=el.querySelectorAll('.leg'),rings=el.querySelectorAll('.wake');
+    const hit=el.closest('[data-animal]').firstElementChild;
     const span=144,steps=8;
     let start=performance.now()+R(800,2700),direction=1,pace=R(760,1050);
     const smooth=t=>t*t*(3-2*t);
@@ -3307,6 +3356,7 @@ lamp.addEventListener('click',e=>{
       // Turn only after both feet have settled. The hip follows the planted feet.
       const turn=smooth(Math.min(1,Math.max(0,(t-steps-.45)/.86)));
       const facing=direction*Math.cos(Math.PI*turn);
+      hit.setAttribute('transform','translate('+N(center)+' 0)');
       front.setAttribute('transform','translate('+N(center)+' 0)');
       front.setAttribute('opacity',N(Math.sin(Math.PI*turn)**2));
       torso.setAttribute('transform','translate('+N(center)+' '+N(-rise)+') scale('+N(facing)+' 1)');
@@ -3369,6 +3419,7 @@ lamp.addEventListener('click',e=>{
     }
     let rippleIndex=0;
     animations.forEach(a=>a.cancel());animations=[];
+    document.querySelectorAll('[data-animal=heron] > rect').forEach(hit=>hit.removeAttribute('transform'));
     if(reduce.matches){animals.filter(el=>el.getAttribute("class")==="ripple").forEach(flow);return;}
     function play(el,frames,duration,delay=0,iterations=Infinity){
       const a=el.animate(frames,{duration,delay,iterations,easing:'ease-in-out'});
@@ -5800,7 +5851,7 @@ lamp.addEventListener('click',e=>{
           startTx = targetTx;
           startTy = targetTy;
           hideHint();
-          (e.target.closest(".coast-art") || winEl).setPointerCapture(e.pointerId);
+          (e.target.closest(".coast-art, [data-animal]") || winEl).setPointerCapture(e.pointerId);
         },
         { passive: true }
       );
