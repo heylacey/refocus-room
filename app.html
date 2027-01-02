@@ -3101,7 +3101,9 @@ lamp.addEventListener('click',e=>{
     (stag?line('M35-131Q7-142 12-174M16-147Q-1-152-2-168M10-154Q-5-169 1-184M13-159Q25-164 23-182M42-132Q55-145 51-179M52-148Q67-158 63-171M50-156Q39-164 42-178',light,2.2):'')+'</g></g>';
   const owl=line('M-25-7Q-36-39-18-51L16-50Q33-30 23-3L9 9L-14 8Z',gold,1.7,1,dark)+
     many(4,j=>many(4,i=>line(`M${i*8-16} ${-32+j*9}q4 8 8 0`,gold,1.2)))+
-    line('M-20-39Q-12-12-33 11Q-36-25-20-39M21-39Q12-12 33 11Q36-25 21-39',gold,1.5,1,'#845a30')+
+    [-1,1].map(side=>'<g transform="scale('+side+' 1)"><g data-owl-wing>'+
+      line(side===1?'M21-39Q12-12 33 11Q36-25 21-39':'M20-39Q12-12 33 11Q36-25 20-39',gold,1.5,1,'#845a30')+
+      '</g></g>').join('')+
     '<g class="owlHead">'+line('M-24-45Q-27-56-31-78L-14-70Q0-76 14-70L31-78L25-44Q0-18-24-45Z',light,1.8,1,dark)+
     dot(-12,-54,11,gold)+dot(12,-54,11,gold)+'<g class="blink">'+[-12,12].map(x=>dot(x,-54,7,dark)+dot(x-2,-57,2,light)).join('')+'</g>'+line('M-4-47L0-38L4-47Z',light,1,1,light)+'</g>';
   const heron='<g class="wader">'+
@@ -3223,15 +3225,102 @@ lamp.addEventListener('click',e=>{
   // Each beat gives the tilt in degrees and the lift as a percentage of body height.
   const dances={
     rabbit:   [[0,-7],[-9,54],[6,0],[10,35],[0,-4]],
-    fox:      [[-14,0],[12,15],[-10,0],[9,12],[-4,0]],
     stag:     [[-5,0],[0,-10],[6,0],[0,-6]],
     fawn:     [[7,-5],[-8,22],[5,0],[-4,10]],
-    owl:      [[-17,0],[14,0],[0,-12],[0,9]],
     squirrel: [[13,-6],[-14,35],[9,0],[-8,19],[4,0]],
     cardinal: [[-9,-6],[12,43],[-6,0],[7,22]],
     heron:    [[-6,0],[4,-9],[-4,0],[3,-6]],
     butterfly:[[-23,36],[19,80],[-15,54],[12,28]]
   };
+  // Fox study, BBC Earth 3:31–3:35. Pairs are local x,y coordinates.
+  // Time, hip, shoulder, head centre, pitch, hind paw, forepaw, tail tip, arch.
+  const foxMotion=[
+    [0,-24,38,6,1,7,-48,0,-11,66,34,65,-60,-38,5],
+    [240,-31,42,16,20,40,-11,16,-12,66,40,66,-115,35,8],
+    [370,-7,-23,25,-94,48,-124,-12,-17,66,57,-52,-120,4,3],
+    [530,10,-111,58,-164,90,-170,16,-19,-29,78,-106,-94,-52,12],
+    [690,26,-158,95,-154,123,-131,50,6,-77,100,-83,-80,-91,24],
+    [810,42,-156,104,-115,122,-78,72,33,-79,105,-45,-78,-131,28],
+    [970,62,-100,111,-41,122,-1,84,56,-25,105,32,-59,-118,18],
+    [1060,70,-65,111,0,123,24,88,36,-20,102,65,-42,-110,10],
+    [1170,76,-67,109,5,120,27,92,12,-101,99,66,-14,-138,5],
+    [1310,68,-25,105,11,117,26,88,9,-44,98,66,17,-153,8],
+    [1460,47,26,93,17,118,23,78,31,65,98,66,13,-109,19],
+    [1610,25,14,78,6,105,-17,37,29,66,98,66,-67,-52,10],
+    [1800,-15,26,33,-6,51,-43,4,3,66,44,65,-112,20,6],
+    [2040,-24,38,6,1,7,-48,0,-11,66,34,65,-60,-38,5]
+  ];
+  function pounce(body){
+    const rig=document.createElementNS(body.namespaceURI,'g');
+    rig.style.pointerEvents='none';
+    body.after(rig);
+    // Layer the far legs behind the spine. Keep the original fox's face and colours.
+    const copper='#bd804c',cream='#e2be7e',ink='#10232b';
+    const stroke=(width,color)=>'<path fill="none" stroke="'+color+'" stroke-width="'+width+'"/>';
+    const leg=color=>stroke(19,color)+stroke(10,ink);
+    rig.innerHTML=stroke(35,copper)+stroke(29,cream)+leg('#91512c')+leg('#91512c')+
+      stroke(59,copper)+stroke(27,cream)+leg(copper)+leg(copper)+
+      '<g><path fill="'+copper+'" d="M-33 16L-53-5L-42-6L-49-52L-16-31L6-35L32-64L28-17L51-3L38-5L61 9Q49 24 19 25L-8 32Z"/>'+
+      '<path fill="'+cream+'" d="M-27 0Q5-5 50 13L19 25L-8 32Z"/>'+
+      '<path fill="'+ink+'" d="M-39-36L-22-24L-35-14ZM16-25L25-47L25-17ZM3-9L21-12Q17 0 3-9M48 6L63 7L56 16Z"/></g>';
+    const parts=rig.children;
+    const path=(i,d)=>parts[i].setAttribute('d',d);
+    const duration=foxMotion.at(-1)[0];
+    let id;
+    const start=performance.now();
+    function draw(now){
+      const t=Math.max(0,Math.min(duration,now-start));
+      if(t>=duration || reduce.matches){stop();return;}
+      const k=foxMotion.findIndex(row=>row[0]>t)-1;
+      const a=foxMotion[k],b=foxMotion[k+1],u=(t-a[0])/(b[0]-a[0]);
+      // Smooth each joint across the unevenly spaced poses, keeping planted paws fixed.
+      const prev=foxMotion[k-1]||a,next=foxMotion[k+2]||b;
+      const pose=a.map((v,j)=>{
+        const delta=b[j]-v;
+        const slope=d=>d*delta>0?2*d*delta/(d+delta):0;
+        return v+delta*u*u*(3-2*u)+u*(1-u)*((1-u)*slope(v-prev[j])-u*slope(next[j]-b[j]));
+      });
+      const [,x,y,s,h,n,m,angle,px,py,fx,fy,tx,ty,arch]=pose;
+      const fade=Math.min(1,t/130,(duration-t)/155);
+      body.style.opacity=1-fade;rig.style.opacity=fade;
+      const tailX=x+(tx-x)*.72,tailY=y+(ty-y)*.72+12;
+      path(0,'M'+x+' '+y+' Q'+(x-38)+' '+(y+13)+' '+tailX+' '+tailY);
+      path(1,'M'+tailX+' '+tailY+' L'+tx+' '+ty);
+      path(6,'M'+x+' '+y+' Q'+((x+s)/2-arch)+' '+((y+h)/2-2*arch)+' '+s+' '+h+' L'+n+' '+m);
+      path(7,'M'+(s+10)+' '+(h+6)+' L'+n+' '+m);
+      for(const far of [0,1]){
+        const i=far?2:8,dx=far?12:0;
+        const bend=Math.max(4,Math.min(29,36-Math.hypot(px-x,py-y)*.35));
+        const ax=px+dx,ay=py-(far&&py<55?9:0);
+        const hx=(x+ax)/2-bend*.55,hy=y+(ay-y)*.68;
+        path(i,'M'+x+' '+y+' Q'+(x+bend*1.7+dx)+' '+(y+(ay-y)*.34)+' '+hx+' '+hy);
+        path(i+1,'M'+hx+' '+hy+' L'+ax+' '+ay+' h7');
+        const wrist=fx-dx,wy=fy-(far&&fy<55?8:0);
+        const elbow=s-10-dx*.5,ey=h+(wy-h)*.5;
+        path(i+2,'M'+s+' '+h+' L'+elbow+' '+ey);
+        path(i+3,'M'+elbow+' '+ey+' L'+wrist+' '+wy+' l6 -1');
+      }
+      parts[12].setAttribute('transform','translate('+n+' '+m+') rotate('+angle+') scale(.8)');
+      id=requestAnimationFrame(draw);
+    }
+    function stop(){cancelAnimationFrame(id);rig.remove();body.style.removeProperty('opacity')}
+    draw(start);
+    return {cancel:stop};
+  }
+  function flap(body){
+    // The two mirrored wings hinge at their shoulders, clear of the blinking eyes.
+    for(const wing of body.querySelectorAll('[data-owl-wing]')){
+      wing.getAnimations().forEach(a=>a.cancel());
+      wing.style.transformOrigin='21px -39px';
+      wing.animate([[0,0,1],[.21,-119,1.48],[.39,-23,1.26],
+        [.59,-108,1.44],[.76,-17,1.18],[.88,-39,1.1],[1,0,1]]
+        .map(([offset,angle,size])=>({offset,easing:'ease-in-out',
+          transform:'rotate('+angle+'deg) scale('+size+')'})),{duration:1100});
+    }
+    return body.animate([1,.95,1.04,.96,1.03,1].map(h=>({
+      transform:'scaleY('+h+')',easing:'ease-in-out'
+    })),{duration:1100});
+  }
   const targets=[...document.querySelectorAll('.wallpaper [data-animal]')];
   const boxes=targets.map(t=>t.firstElementChild.getBBox());
   for(const [index,target] of targets.entries()){
@@ -3243,27 +3332,57 @@ lamp.addEventListener('click',e=>{
     hit.setAttribute('y',box.y-pad*box.height);
     hit.setAttribute('width',box.width*(1+2*pad));
     hit.setAttribute('height',box.height*(1+2*pad));
+    if(kind==='butterfly'){
+      // Follow the flight path, keeping a finger-sized target even with closed wings.
+      const size=paths[Number(target.parentNode.dataset.route)][1];
+      const span=(navigator.maxTouchPoints?48:28)/size;
+      hit.setAttribute('x',-span/2);
+      hit.setAttribute('y',-span/2);
+      hit.setAttribute('width',span);
+      hit.setAttribute('height',span);
+    }
     hit.setAttribute('fill','transparent');
     hit.style.pointerEvents='all';
     hit.style.cursor='pointer';
     target.prepend(hit);
     body.style.transformBox='fill-box';
     body.style.transformOrigin='center bottom';
-    let start, response;
+    let start, response, lastTouch=-Infinity;
+    const butterflyTap=kind==='butterfly';
     target.addEventListener('pointerdown',e=>{
-      start=[e.clientX,e.clientY];
-      if(e.pointerType==='mouse')target.setPointerCapture(e.pointerId);
+      start=[e.clientX,e.clientY,e.pointerId];
+      if(e.pointerType==='mouse'||butterflyTap)target.setPointerCapture(e.pointerId);
     });
+    const moved=e=>start && Math.hypot(e.clientX-start[0],e.clientY-start[1])>10;
+    if(butterflyTap){
+      // Keep the original butterfly through flight. A pan must never become a tap.
+      let dragged=false;
+      target.addEventListener('pointerdown',()=>{dragged=false});
+      target.addEventListener('pointermove',e=>{if(moved(e))dragged=true});
+      target.addEventListener('pointercancel',()=>{start=null});
+      target.addEventListener('pointerup',e=>{
+        if(e.pointerType!=='touch'||!start||start[2]!==e.pointerId)return;
+        lastTouch=performance.now();
+        if(!dragged&&!moved(e))respond();
+        start=null;
+      });
+    }
     target.addEventListener('click',e=>{
-      if(start && Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)return;
+      if(butterflyTap && (e.pointerType==='touch' ||
+        (!e.pointerType && performance.now()-lastTouch<700)))return;
+      if(!moved(e))respond();
+    });
+    function respond(){
       response?.cancel();
+      if(!reduce.matches && kind==='fox'){response=pounce(body);return;}
+      if(!reduce.matches && kind==='owl'){response=flap(body);return;}
       const frames=reduce.matches?[{opacity:1},{opacity:.55},{opacity:1}]:
         [[0,0],...dances[kind],[0,0]].map(([angle,lift])=>({
           transform:'translateY('+(-Math.max(lift,0))+'%) rotate('+angle+'deg) scaleY('+(1+Math.min(lift,0)/100)+')',
           easing:'ease-in-out'
         }));
       response=body.animate(frames,{duration:reduce.matches?320:kind==='stag'||kind==='heron'?1150:850});
-    });
+    }
   }
   let animations=[];
   // Pair the cubic banks in travel order, starting at the wide foreground.
@@ -3318,7 +3437,7 @@ lamp.addEventListener('click',e=>{
     }
     beat(run,.55);beat(run+rest*.42,.84);beat(total,.5);
     const opts={duration:total,delay:initial?-total*(index+.25)/paths.length:0,easing:'linear',fill:'forwards'};
-    const flap=el.firstElementChild.animate(wings,opts),trip=el.animate(frames,opts);
+    const flap=el.querySelector("[data-animal=butterfly] > g > g").animate(wings,opts),trip=el.animate(frames,opts);
     animations.push(flap,trip);
     trip.onfinish=()=>{
       if(!animations.includes(trip))return;
